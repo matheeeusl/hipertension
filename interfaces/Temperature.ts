@@ -7,9 +7,3 @@ export interface Temperature {
   created_at: string;
   updated_at: string;
 }
-
-export interface TemperatureChartData {
-  date: string;
-  datetime: string;
-  temperature: number;
-}

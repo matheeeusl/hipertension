@@ -2,15 +2,11 @@
 
 import { useLocale } from "@/contexts/LocaleContext";
 
-interface Props {
-  className?: string;
-}
-
-export const BPCitationFooter = ({ className = "" }: Props) => {
+export const BPCitationFooter = () => {
   const { t } = useLocale();
 
   return (
-    <p className={`text-xs text-muted-foreground mt-2 ${className}`}>
+    <p className="mt-2 text-xs text-muted-foreground">
       * Whelton PK, et al. 2017 ACC/AHA Guideline for the Prevention, Detection,
       Evaluation, and Management of High Blood Pressure in Adults.{" "}
       <em>J Am Coll Cardiol.</em> 2018;71(19):e127–e248.{" "}

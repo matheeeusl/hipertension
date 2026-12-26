@@ -84,7 +84,7 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
     await user.type(panel.getByLabelText(t.diastolic), "45");
     await user.click(panel.getByRole("button", { name: t.save }));
 
-    expect(await screen.findByRole("cell", { name: t.stage2 })).toBeVisible();
+    expect(await findReading("150/45 mmHg")).toHaveTextContent(t.stage2);
     expect(screen.getByText(t.lowCategories)).toBeVisible();
   });
 });

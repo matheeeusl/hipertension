@@ -156,32 +156,16 @@ export const ptBR: Translations = {
     sharedScale: "A sistólica e a diastólica usam a mesma.",
   },
   graph: {
-    title: "Monitoramento",
     filters: {
       "7days": "Últimos 7 dias",
       "30days": "Últimos 30 dias",
       "90days": "Últimos 90 dias",
       all: "Todos os dados",
     },
-    showing: "Exibindo",
-    measurement: "medição",
-    measurements: "medições",
-    noData: "Nenhum dado disponível para o período selecionado.",
-    noMeasurements: "Nenhuma medição encontrada.",
-    loadingText: "Carregando gráfico...",
-    loadError: "Falha ao carregar medições.",
     dateLabel: "Data",
-    showBp: "Mostrar Pressão Arterial",
-    hideBp: "Ocultar Pressão Arterial",
-    showWeight: "Mostrar Peso",
-    hideWeight: "Ocultar Peso",
-    showTemperature: "Mostrar Temperatura",
-    hideTemperature: "Ocultar Temperatura",
   },
   history: {
     title: "Histórico de Pressão Arterial",
-    reading: "medição",
-    readings: "medições",
     columns: {
       systolic: "Sistólica",
       diastolic: "Diastólica",
@@ -201,19 +185,10 @@ export const ptBR: Translations = {
     },
     lowCategoriesNote: "As categorias Baixa e Baixa (Severa) são do próprio aplicativo e não fazem parte da diretriz.",
   },
-  localReadings: {
-    title: "Medições da Sessão",
-    notSaved: "não salvo",
-    logIn: "Entrar para salvar",
-    columns: {
-      systolic: "Sistólica",
-      diastolic: "Diastólica",
-      category: "Categoria",
-      time: "Hora",
-      notes: "Observações",
-    },
-  },
   guestReadings: {
+    notice:
+      "As medições que você adiciona aqui ficam só nesta aba do navegador. Se você a fechar, elas se perdem.",
+    signIn: "Entre para guardá-las",
     question: (count) =>
       `Adicionar ${count} ${count === 1 ? "medição" : "medições"} à sua conta?`,
     explanation: (email) => `Feitas nesta aba antes de entrar. A conta é ${email}.`,

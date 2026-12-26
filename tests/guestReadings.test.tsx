@@ -1,7 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase } from "./support/fakeSupabase";
-import { findReading } from "./support/history";
+import { findReading, queryReading } from "./support/history";
 import { openAdd } from "./support/panel";
 import { renderApp } from "./support/renderApp";
 import { goTo } from "./support/router";
@@ -16,7 +16,7 @@ const record = async (user: User, systolic: number, diastolic: number, notes?: s
   await user.type(panel.getByLabelText("Diastolic (lower)"), String(diastolic));
   if (notes) await user.type(panel.getByLabelText("Notes (optional)"), notes);
   await user.click(panel.getByRole("button", { name: "Save reading" }));
-  await screen.findByRole("cell", { name: String(systolic) });
+  await findReading(`${systolic}/${diastolic} mmHg`);
 };
 
 const recordThree = async (user: User) => {
@@ -113,6 +113,23 @@ describe("guest readings after signing in", () => {
     await waitFor(() => expect(systolicIn(account.id)).toEqual([121, 122, 123]));
   });
 
+  it("can be reached with the keyboard right after saying not now", async () => {
+    const account = fakeSupabase.addAccount();
+    const user = renderApp("/pressure");
+    await record(user, 131, 82);
+    await signIn(user, account);
+    await offer("Add 1 reading to your account?");
+    await user.keyboard("{Escape}");
+    await offerIsGone();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add to account" })).toHaveFocus());
+
+    await user.keyboard("{Enter}");
+    await offer("Add 1 reading to your account?");
+    await user.keyboard("{Escape}");
+    await offerIsGone();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add to account" })).toHaveFocus());
+  });
+
   it("are still listed for a guest after declining and signing out, and offered at the next sign-in", async () => {
     const account = fakeSupabase.addAccount();
     const user = renderApp("/pressure");
@@ -124,7 +141,7 @@ describe("guest readings after signing in", () => {
     await signOut(user);
 
     act(() => goTo("/pressure"));
-    expect(await screen.findByRole("cell", { name: "131" })).toBeVisible();
+    expect(await findReading("131/82 mmHg")).toBeVisible();
 
     await signIn(user, account);
     expect(await offer("Add 1 reading to your account?")).toBeVisible();
@@ -229,7 +246,7 @@ describe("guest readings after signing in", () => {
     await signOut(user);
     act(() => goTo("/pressure"));
     await screen.findByText("No blood pressure readings yet");
-    expect(screen.queryByRole("cell", { name: "131" })).not.toBeInTheDocument();
+    expect(queryReading("131/82 mmHg")).not.toBeInTheDocument();
   });
 
   it("stay in the tab when a retry can't check whether they were saved", async () => {

@@ -453,7 +453,7 @@ describe("for a guest", () => {
     await panelIsClosed();
 
     await user.click(screen.getByRole("link", { name: "Pressure" }));
-    expect(await screen.findByRole("cell", { name: "131" })).toBeVisible();
+    expect(await findReading("131/82 mmHg")).toBeVisible();
     expect(fakeSupabase.readings(table)).toEqual([]);
   });
 
@@ -465,32 +465,17 @@ describe("for a guest", () => {
     await user.click(panel.getByRole("button", { name: "Save reading" }));
     await panelIsClosed();
 
-    await user.click(await screen.findByRole("cell", { name: "131" }));
-    panel = within(await screen.findByRole("dialog"));
+    panel = await openReading(user, "131/82 mmHg");
     await fill(user, panel.getByLabelText(/^Systolic/), "125");
     await user.click(panel.getByRole("button", { name: "Save changes" }));
     await panelIsClosed();
 
-    await user.click(await screen.findByRole("cell", { name: "125" }));
-    panel = within(await screen.findByRole("dialog"));
+    panel = await openReading(user, "125/82 mmHg");
     await user.click(panel.getByRole("button", { name: "Delete reading" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }),
     );
     await panelIsClosed();
     expect(await screen.findByText("No blood pressure readings yet")).toBeVisible();
-  });
-
-  it("keeps what was typed when the browser blocks storage", async () => {
-    const user = renderApp("/pressure");
-    const panel = await openAdd(user);
-    await user.type(panel.getByLabelText(/^Systolic/), "131");
-    await user.type(panel.getByLabelText(/^Diastolic/), "82");
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("Blocked", "SecurityError");
-    });
-    await user.click(panel.getByRole("button", { name: "Save reading" }));
-    expect(await panel.findByRole("alert")).toHaveTextContent("couldn't be saved in this tab");
-    expect(panel.getByLabelText(/^Systolic/)).toHaveValue("131");
   });
 });

@@ -93,13 +93,8 @@ export const guestDestination: ReadingDestination = {
   remove: async (_type, id) => removeReading(id),
 };
 
-const useStoredReadings = () => useSyncExternalStore(subscribe, storedReadings, () => NONE);
-
-/** The readings in this tab, for the screen where a guest records them. */
-export const useGuestReadings = () => ({
-  readings: useStoredReadings(),
-  deleteReading: removeReading,
-});
+/** The readings in this tab, newest first. */
+export const useGuestReadings = () => useSyncExternalStore(subscribe, storedReadings, () => NONE);
 
 export interface MoveResult {
   /** Readings now known to be in the account, and gone from the tab. */
@@ -117,7 +112,7 @@ export interface MoveResult {
  */
 export const useGuestReadingsMove = () => {
   const { user, status } = useAuth();
-  const readings = useStoredReadings();
+  const readings = useGuestReadings();
   const declinedBy = useSyncExternalStore(
     subscribe,
     () => read(DECLINED_KEY),

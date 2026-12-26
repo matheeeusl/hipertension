@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -12,13 +13,18 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useFocusReturn } from "@/hooks/useFocusReturn";
 import { useGuestReadingsMove } from "@/hooks/useGuestReadings";
 
 /** Asks a person who just signed in whether to add this tab's guest readings to their account. */
 export const GuestReadingsOffer = () => {
   const { t } = useLocale();
   const { step, count, email, isMoving, result, move, decline, askAgain } = useGuestReadingsMove();
+  const reminderButton = useRef<HTMLButtonElement>(null);
   const words = t.guestReadings;
+
+  // The reminder takes the question's place, and the sign-in form it followed is gone.
+  useFocusReturn(step === "ask", () => reminderButton.current);
 
   const handleMove = async () => {
     const outcome = await move();
@@ -29,11 +35,22 @@ export const GuestReadingsOffer = () => {
 
   if (step === "remind") {
     return (
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-6 py-2 text-sm">
-        <span>{words.reminder(count)}</span>
-        <Button variant="outline" size="sm" onClick={askAgain}>
-          {words.addToAccount}
-        </Button>
+      // Low, and closer to the page than the header is, so that the Overview still fits on a phone.
+      <div className="border-b bg-card [&+main]:pt-2">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-3 px-4 text-[13px] leading-8 min-[380px]:text-sm min-[380px]:leading-8">
+          <span>{words.reminder(count)}</span>
+          <button
+            ref={reminderButton}
+            type="button"
+            onClick={askAgain}
+            className="group relative font-semibold text-primary outline-none before:absolute before:-inset-x-2 before:-inset-y-1.5"
+          >
+            {/* The outline goes around the words, not around the larger area that takes a tap. */}
+            <span className="rounded-sm underline underline-offset-4 outline-2 outline-offset-2 outline-ring group-focus-visible:outline">
+              {words.addToAccount}
+            </span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -60,7 +77,7 @@ export const GuestReadingsOffer = () => {
             {canMove ? words.notNow : words.close}
           </AlertDialogCancel>
           {canMove && (
-            <Button onClick={handleMove} disabled={isMoving}>
+            <Button onClick={handleMove} disabled={isMoving} className="h-12 rounded-xl text-base">
               {isMoving ? words.moving : result ? words.tryAgain : words.add}
             </Button>
           )}

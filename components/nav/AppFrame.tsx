@@ -3,7 +3,7 @@
 import { ReactNode } from "react";
 import Link from "next/link";
 import { Settings } from "lucide-react";
-import { GuestReadingsOffer } from "@/components/measure/GuestReadingsOffer";
+import { GuestReadingsOffer } from "@/components/guest/GuestReadingsOffer";
 import { AddBar } from "@/components/reading/AddBar";
 import { ReadingPanelProvider } from "@/components/reading/ReadingPanelProvider";
 import { Footer } from "@/components/shared/Footer";
