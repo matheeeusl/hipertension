@@ -12,7 +12,7 @@ import { supabaseClient } from "./support/supabaseClient";
  * idea of "signed out" are what the app has to cope with.
  */
 
-type Answer = () => Promise<Response>;
+type Answer = (init?: RequestInit, url?: string) => Promise<Response>;
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
@@ -53,7 +53,7 @@ const send = (url: string, init?: RequestInit) => {
       ? network.readings
       : network.changes;
   if (!url.includes("/auth/v1/") && init?.body) sent.push(JSON.parse(String(init.body)));
-  if (answer !== "hangs") return answer();
+  if (answer !== "hangs") return answer(init, url);
   return new Promise<Response>((_resolve, reject) => {
     init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
   });
@@ -104,8 +104,8 @@ afterEach(() => {
 const tryAgain = () => screen.getByRole("button", { name: "Try again" });
 const signInForm = () => screen.queryByLabelText("Email");
 // Not user-event, which waits on real timers.
-const signIn = () => {
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "me@example.com" } });
+const signIn = (email = person.email) => {
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret123" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
 };
@@ -213,6 +213,139 @@ describe("loading readings", () => {
     act(() => tryAgain().click());
 
     expect(await findReading("70.50 kg")).toBeVisible();
+  });
+});
+
+describe("a list that is loading when the session ends", () => {
+  const other = { id: "22222222-2222-4222-8222-222222222222", email: "other@example.com" };
+  const at = new Date().toISOString();
+  const readingsOf = (owner: { id: string }, count: number, weight: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `${owner.id}-${i}`, user_id: owner.id, weight, notes: null, recorded_at: at, created_at: at, updated_at: at,
+    }));
+  /** What the database has for the bearer of each token. Anyone else gets an empty list, not an error. */
+  let rows: Record<string, unknown[]>;
+  /** While set, answers wait. What is in them was decided when they were asked for. */
+  let held: Promise<void> | undefined;
+
+  const hold = () => {
+    let answer = () => {};
+    held = new Promise((resolve) => (answer = resolve));
+    return () => {
+      held = undefined;
+      answer();
+    };
+  };
+
+  beforeEach(() => {
+    rows = {};
+    held = undefined;
+    network.readings = async (init, url) => {
+      const token = new Headers(init?.headers).get("Authorization")!.replace("Bearer ", "");
+      const all = (url!.includes("/weight_readings") && rows[token]) || [];
+      const from = Number(new URL(url!).searchParams.get("offset") ?? 0);
+      const part = all.slice(from, from + 1000);
+      await held;
+      return new Response(JSON.stringify(part), {
+        status: 200,
+        headers: { "content-type": "application/json", "content-range": `0-0/${all.length}` },
+      });
+    };
+  });
+
+  const accounts: Answer = async (init) => {
+    const { email } = JSON.parse(String(init?.body ?? "{}"));
+    return json(
+      200,
+      email === other.email
+        ? { ...session(3600), access_token: "other token", user: other }
+        : { ...session(3600), access_token: "token" },
+    );
+  };
+  /** The session runs out, and the server refuses to renew it. */
+  const endSession = async () => {
+    const stored = JSON.parse(storedSession()!);
+    localStorage.setItem(
+      "sb-localhost-auth-token",
+      JSON.stringify({ ...stored, expires_at: Math.floor(Date.now() / 1000) - 60 }),
+    );
+    network.auth = breaks(400, "refresh_token_not_found");
+  };
+  /** The client looks at the session again when the tab is looked at again. */
+  const lookAgain = async () => {
+    window.dispatchEvent(new Event("visibilitychange"));
+    await wait(1);
+  };
+  const comeBack = async (email?: string) => {
+    network.auth = accounts;
+    signIn(email);
+    await wait(1);
+  };
+  const goTo = async (name: string) => {
+    fireEvent.click(screen.getByRole("link", { name }));
+    await wait(1);
+  };
+
+  it("loads again by itself for the same person", async () => {
+    rows.token = readingsOf(person, 3, 70.5);
+    returning({ expired: false });
+    await open("/settings");
+    await endSession();
+    await goTo("Weight");
+    expect(signInForm()).toBeVisible();
+
+    await comeBack();
+    await goTo("Weight");
+    expect(screen.queryByText("No weight readings yet")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getAllByText("70.50")).not.toHaveLength(0);
+  });
+
+  it.each([
+    ["the same person", undefined],
+    ["another person first", other.email],
+  ])("loads again by itself if it ended between two parts, with %s", async (_name, next) => {
+    rows.token = readingsOf(person, 1001, 70.5);
+    rows["other token"] = readingsOf(other, 2, 88);
+    returning({ expired: false });
+    await open("/settings");
+    const answer = hold();
+    await goTo("Weight");
+    await endSession();
+    await lookAgain();
+    expect(signInForm()).toBeVisible();
+
+    if (next) {
+      network.auth = accounts;
+      signIn(next);
+      await wait(0);
+      answer();
+      await wait(1);
+      await goTo("Weight");
+      expect(screen.getAllByText("88.00")).not.toHaveLength(0);
+      expect(screen.queryByText("70.50")).not.toBeInTheDocument();
+      await endSession();
+      await lookAgain();
+    } else {
+      answer();
+      await wait(1);
+    }
+    await comeBack();
+    await goTo("Weight");
+    expect(screen.queryByText("No weight readings yet")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getAllByText("70.50")).not.toHaveLength(0);
+    expect(screen.queryByText("88.00")).not.toBeInTheDocument();
+  });
+
+  it("still says that an account without readings has none", async () => {
+    returning({ expired: false });
+    await open("/settings");
+    await endSession();
+    await goTo("Weight");
+    await comeBack();
+    await goTo("Weight");
+    expect(screen.getByText("No weight readings yet")).toBeVisible();
   });
 });
 

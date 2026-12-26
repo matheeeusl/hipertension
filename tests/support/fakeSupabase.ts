@@ -30,7 +30,8 @@ interface User {
   id: string;
   email: string;
 }
-type Session = { user: User } | null;
+/** The token is the person's id, as it is what tells the database who asks. */
+type Session = { user: User; access_token: string } | null;
 type AuthListener = (event: string, session: Session) => void;
 
 let tables: Record<TableName, Row[]>;
@@ -53,6 +54,8 @@ const reset = () => {
   listeners.clear();
 };
 reset();
+
+const sessionOf = ({ id, email }: User) => ({ user: { id, email }, access_token: id });
 
 const setSession = (event: string, next: Session) => {
   session = next;
@@ -139,6 +142,7 @@ class Query implements PromiseLike<Result> {
   private returnsRows = false;
   private expectsOne = false;
   private signal?: AbortSignal;
+  private token?: string;
 
   constructor(private table: TableName) {}
 
@@ -181,6 +185,12 @@ class Query implements PromiseLike<Result> {
     return this;
   }
 
+  setHeader(name: string, value: string) {
+    if (name !== "Authorization") throw new Error(`fakeSupabase: header ${name} is not supported`);
+    this.token = value.replace("Bearer ", "");
+    return this;
+  }
+
   /** Both ends are included. */
   range(from: number, to: number) {
     this.from = from;
@@ -220,7 +230,7 @@ class Query implements PromiseLike<Result> {
 
   private answer(): Result {
 
-    const userId = session?.user.id;
+    const userId = this.token ?? session?.user.id;
     if (this.operation === "insert" && this.values.some((row) => row.user_id !== userId)) {
       return { data: null, error: { message: "new row violates row-level security policy" } };
     }
@@ -293,7 +303,7 @@ export const client = {
         const error = new AuthApiError("Invalid login credentials", 400, "invalid_credentials");
         return { data: { user: null }, error };
       }
-      setSession("SIGNED_IN", { user: account.user });
+      setSession("SIGNED_IN", sessionOf(account.user));
       return { data: { user: account.user }, error: null };
     },
     /** Like the real project, which asks for the email to be confirmed before signing in. */
@@ -331,7 +341,7 @@ export const fakeSupabase = {
   /** Start the test already signed in, as a returning person would be. */
   signedIn() {
     const account = fakeSupabase.addAccount();
-    session = { user: { id: account.id, email: account.email } };
+    session = sessionOf(account);
     return account;
   },
 
@@ -386,6 +396,6 @@ export const fakeSupabase = {
 
   /** Change the session from outside the screen, as another tab or an emailed link would. */
   switchTo(account: User) {
-    setSession("SIGNED_IN", { user: { id: account.id, email: account.email } });
+    setSession("SIGNED_IN", sessionOf(account));
   },
 };
