@@ -106,6 +106,9 @@ export const en = {
     gap: (days: number) => `No readings for ${days} days`,
     showMore: "Show more",
   },
+  chart: {
+    gapNote: "Dotted lines cross days without readings.",
+  },
   graph: {
     title: "Monitoring",
     filters: {

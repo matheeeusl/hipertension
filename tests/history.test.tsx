@@ -78,11 +78,7 @@ const pressures = (readings: [systolic: number, diastolic: number, at: string][]
 const latest = async (name = "Latest reading") =>
   (await screen.findByRole("region", { name })).textContent!.replace(/\s+/g, " ");
 
-/** Without the title of the chart. */
-const dayHeadings = (region?: string) =>
-  history(region)
-    .queryAllByRole("heading", { level: 3 })
-    .filter((heading) => !heading.textContent!.startsWith("Monitor"));
+const dayHeadings = (region?: string) => history(region).queryAllByRole("heading", { level: 3 });
 
 /** What the list says from top to bottom: days, readings and gaps. */
 const lines = () => {

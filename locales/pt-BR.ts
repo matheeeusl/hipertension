@@ -106,6 +106,9 @@ export const ptBR: Translations = {
     gap: (days) => `Sem medições por ${days} dias`,
     showMore: "Mostrar mais",
   },
+  chart: {
+    gapNote: "As linhas pontilhadas passam por dias sem medições.",
+  },
   graph: {
     title: "Monitoramento",
     filters: {

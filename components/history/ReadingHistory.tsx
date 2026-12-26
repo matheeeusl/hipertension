@@ -1,13 +1,15 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { Graph } from "@/components/graph/Graph";
+import { ChartLegend, GapNote, ReadingChart } from "@/components/chart/ReadingChart";
 import { ChoiceGroup } from "@/components/shared/ChoiceGroup";
 import { ExportMenu } from "@/components/shared/ExportMenu";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import { useToday } from "@/hooks/useToday";
 import type { Reading } from "@/interfaces/Reading";
+import { chartDates, chartSeries } from "@/utils/chartSeries";
 import type { MeasurementType } from "@/utils/measurementTypes";
 import { DEFAULT_PERIOD, inPeriod, PERIODS, type Period } from "@/utils/readingHistory";
 import { ReadingDetails } from "./ReadingDetails";
@@ -26,6 +28,7 @@ interface Props {
 /** The readings of a chosen period. The chart, the list and the export all follow that period. */
 export const ReadingHistory = ({ type, readings, onDelete, editable = false }: Props) => {
   const { t } = useLocale();
+  const { unit } = useTemperatureUnit();
   const title = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const today = useToday();
@@ -33,6 +36,7 @@ export const ReadingHistory = ({ type, readings, onDelete, editable = false }: P
   const [details, setDetails] = useState<{ id: string; open: boolean }>();
 
   const listed = useMemo(() => inPeriod(readings, period, today), [readings, period, today]);
+  const series = useMemo(() => [chartSeries(type, listed, { t, unit })], [type, listed, t, unit]);
   const opened = details && readings.find(({ id }) => id === details.id);
 
   return (
@@ -59,7 +63,17 @@ export const ReadingHistory = ({ type, readings, onDelete, editable = false }: P
         </div>
       ) : (
         <>
-          <Graph period={period} />
+          <div className="space-y-3 rounded-lg bg-card p-4">
+            <ChartLegend series={series} />
+            {/* A new period starts with nothing pointed at. */}
+            <ReadingChart
+              key={`chart ${period}`}
+              label={`${t.measurementTypes[type]}, ${t.graph.filters[period]}`}
+              series={series}
+              dates={chartDates(period, series, today)}
+            />
+            <GapNote series={series} />
+          </div>
           {/* A new period starts at the top of its list. */}
           <ReadingList
             key={period}
