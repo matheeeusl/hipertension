@@ -10,11 +10,3 @@ export const getPeriodCutoff = (period: FilterPeriod): Date | null => {
   if (period === "3months") cutoff.setMonth(cutoff.getMonth() - 3);
   return cutoff;
 };
-
-export const filterByPeriod = <T extends { recorded_at: string }>(
-  data: T[],
-  period: FilterPeriod
-): T[] => {
-  const cutoff = getPeriodCutoff(period);
-  return cutoff ? data.filter((r) => new Date(r.recorded_at) >= cutoff) : [...data];
-};

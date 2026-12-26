@@ -34,7 +34,6 @@ interface Props {
   weightOrientation: "left" | "right";
   tempOrientation: "left" | "right";
   weightOnRight: boolean;
-  tempOnRight: boolean;
   rightMargin: number;
 }
 

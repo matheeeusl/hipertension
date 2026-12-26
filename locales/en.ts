@@ -80,7 +80,6 @@ export const en = {
       category: "Category",
       dateTime: "Date & Time",
       notes: "Notes",
-      actions: "Actions",
     },
     page: "Page",
     of: "of",
@@ -178,7 +177,6 @@ export const en = {
     editError: "Failed to update reading",
     loading: "Loading readings...",
     loadError: "Error loading readings",
-    graphTitle: "Weight",
   },
   temperature: {
     title: "Record Temperature",
@@ -193,7 +191,6 @@ export const en = {
     successMessage: "Temperature saved successfully!",
     errorMessage: "Failed to save temperature",
     historyTitle: "Temperature History",
-    graphTitle: "Temperature",
     reading: "reading",
     readings: "readings",
     noReadings: "No readings yet. Start by recording your first temperature measurement!",
@@ -227,8 +224,6 @@ export const en = {
     },
   },
   nav: {
-    record: "Record BP",
-    history: "History",
     weight: "Weight",
     temperature: "Temperature",
     dashboard: "Dashboard",

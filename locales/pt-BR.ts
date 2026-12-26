@@ -81,7 +81,6 @@ export const ptBR: Translations = {
       category: "Categoria",
       dateTime: "Data e Hora",
       notes: "Observações",
-      actions: "Ações",
     },
     page: "Página",
     of: "de",
@@ -180,7 +179,6 @@ export const ptBR: Translations = {
     editError: "Falha ao atualizar medição",
     loading: "Carregando medições...",
     loadError: "Erro ao carregar medições",
-    graphTitle: "Peso",
   },
   temperature: {
     title: "Aferir Temperatura",
@@ -195,7 +193,6 @@ export const ptBR: Translations = {
     successMessage: "Temperatura salva com sucesso!",
     errorMessage: "Falha ao salvar temperatura",
     historyTitle: "Histórico de Temperatura",
-    graphTitle: "Temperatura",
     reading: "medição",
     readings: "medições",
     noReadings: "Nenhuma medição encontrada. Comece aferindo sua primeira temperatura!",
@@ -229,8 +226,6 @@ export const ptBR: Translations = {
     },
   },
   nav: {
-    record: "Aferir Pressão",
-    history: "Histórico",
     weight: "Peso",
     temperature: "Temperatura",
     dashboard: "Painel",

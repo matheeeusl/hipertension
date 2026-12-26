@@ -18,17 +18,10 @@ export interface BloodPressureInput {
   tags?: string[];
 }
 
-// For API responses
-export interface BloodPressureResponse {
-  data: BloodPressure[];
-  error?: string;
-}
-
 // For chart data transformation
 export interface BloodPressureChartData {
   date: string;
   datetime: string;
   systolic: number;
   diastolic: number;
-  note?: string;
 }

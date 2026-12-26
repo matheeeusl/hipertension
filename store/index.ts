@@ -15,6 +15,3 @@ export const store = configureStore({
       .concat(weightApi.middleware)
       .concat(temperatureApi.middleware),
 });
-
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;

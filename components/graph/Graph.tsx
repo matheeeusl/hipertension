@@ -152,7 +152,6 @@ export const Graph = ({ userId, readings: propReadings }: GraphProps) => {
             weightOrientation={weightOrientation}
             tempOrientation={tempOrientation}
             weightOnRight={weightOnRight}
-            tempOnRight={tempOnRight}
             rightMargin={rightMargin}
           />
         )}
