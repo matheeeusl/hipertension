@@ -234,13 +234,12 @@ export const en = {
     csv: "Export as CSV",
     pdf: "Export as PDF",
     exporting: "Exporting...",
+    csvError: "Failed to export CSV",
     pdfError: "Failed to export PDF",
     exportedOn: "Exported on",
-    exportedOnDateFormat: "MMMM dd, yyyy",
+    dateFormat: "MMM dd, yyyy",
     dataTable: "Data Table",
     time: "Time",
-    systolicMmhg: "Systolic (mmHg)",
-    diastolicMmhg: "Diastolic (mmHg)",
   },
 };
 

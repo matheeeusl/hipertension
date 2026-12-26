@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { createRoot } from "react-dom/client";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Weight } from "@/interfaces/Weight";
 import { useAccountReadings } from "@/api/accountReadings";
@@ -15,15 +14,8 @@ import { SortableHead } from "@/components/shared/SortableHead";
 import { HistoryPagination } from "@/components/shared/HistoryPagination";
 import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import { ExportMenu } from "@/components/shared/ExportMenu";
-import { OffscreenChart } from "@/components/shared/OffscreenChart";
 import { WeightTableRow } from "./WeightTableRow";
 import { FilterPeriod, getPeriodCutoff } from "@/utils/periodFilter";
-import {
-  exportWeightToCSV,
-  exportWeightToPDF,
-  captureChartImage,
-} from "@/utils/exportUtils";
-import { transformWeightData } from "@/utils/measurementsChart";
 
 const PAGE_SIZE = 5;
 
@@ -37,7 +29,6 @@ export const WeightHistory = () => {
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [period, setPeriod] = useState<FilterPeriod>("all");
-  const [isExporting, setIsExporting] = useState(false);
 
   const filterOptions = useMemo(
     () => (Object.entries(t.graph.filters) as [FilterPeriod, string][]).map(([value, label]) => ({ value, label })),
@@ -67,32 +58,6 @@ export const WeightHistory = () => {
 
   const { page, totalPages, pageItems, setPage } = usePagination(processedData, PAGE_SIZE);
 
-  const handleExportCSV = () => {
-    exportWeightToCSV(processedData, period, t);
-  };
-
-  const handleExportPDF = async () => {
-    setIsExporting(true);
-    try {
-      const chartData = transformWeightData(processedData);
-      const container = document.createElement("div");
-      container.style.cssText = "position:absolute;left:-9999px;top:-9999px;";
-      document.body.appendChild(container);
-      const root = createRoot(container);
-      root.render(<OffscreenChart type="weight" chartData={chartData} />);
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      const imageDataUrl = await captureChartImage(container);
-      root.unmount();
-      document.body.removeChild(container);
-      await exportWeightToPDF(processedData, period, imageDataUrl, t);
-    } catch (err) {
-      console.error("Export failed:", err);
-      toast.error("Failed to export PDF");
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
   const handleDeleteConfirm = async () => {
     if (!pendingDeleteId) return;
     try {
@@ -118,13 +83,7 @@ export const WeightHistory = () => {
             {processedData.length}{" "}
             {processedData.length !== 1 ? t.weight.readings : t.weight.reading}
           </span>
-          <ExportMenu
-            onExportCSV={handleExportCSV}
-            onExportPDF={handleExportPDF}
-            isExporting={isExporting}
-            disabled={processedData.length === 0}
-            labels={t.export}
-          />
+          <ExportMenu type="weight" readings={processedData} period={period} />
         </div>
       </div>
 
