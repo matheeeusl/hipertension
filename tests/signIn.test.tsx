@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fakeSupabase } from "./support/fakeSupabase";
+import { findReading, queryReading } from "./support/history";
 import { renderApp, renderPublished } from "./support/renderApp";
 import { goTo } from "./support/router";
 
@@ -47,8 +48,8 @@ describe("signing in", () => {
     await fillIn(user, "me@example.com", "my-password");
     await user.click(await screen.findByRole("link", { name: "Pressure" }));
 
-    expect(await screen.findByRole("cell", { name: "118" })).toBeVisible();
-    expect(screen.queryByRole("cell", { name: "155" })).not.toBeInTheDocument();
+    expect(await findReading("118/76 mmHg")).toBeVisible();
+    expect(queryReading("155/95 mmHg")).not.toBeInTheDocument();
   });
 
   it.each([

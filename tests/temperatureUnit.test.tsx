@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { exportedFile } from "./support/exports";
 import { fakeSupabase } from "./support/fakeSupabase";
+import { findReading } from "./support/history";
 import { renderApp } from "./support/renderApp";
 
 const words = {
@@ -36,7 +37,7 @@ describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) =>
         return within(element);
       });
 
-    expect(await screen.findByRole("cell", { name: "37.0 °C" })).toBeVisible();
+    expect(await findReading("37.0 °C")).toBeVisible();
     expect(screen.getByLabelText(`${t.field} (°C)`)).toBeVisible();
     expect((await chart()).getByText("°C")).toBeInTheDocument();
     expect(axis()).toContain(37.5);
@@ -45,7 +46,7 @@ describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) =>
     await user.click(await screen.findByRole("radio", { name: "°F" }));
     await user.click(screen.getByRole("link", { name: t.page }));
 
-    const cell = await screen.findByRole("cell", { name: "98.6 °F" });
+    const row = await findReading("98.6 °F");
     expect(screen.queryByText(/°C/)).not.toBeInTheDocument();
     expect((await chart()).getByText("°F")).toBeInTheDocument();
     expect(axis()).toContain(99.1);
@@ -55,10 +56,10 @@ describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) =>
 
     await user.type(screen.getByLabelText(`${t.field} (°F)`), "100,4");
     await user.click(screen.getByRole("button", { name: t.save }));
-    expect(await screen.findByRole("cell", { name: "100.4 °F" })).toBeVisible();
+    expect(await findReading("100.4 °F")).toBeVisible();
     expect(fakeSupabase.readings("temperature_readings").map((r) => r.temperature)).toContain(38);
 
-    await user.click(cell);
+    await user.click(row);
     await user.click(await screen.findByRole("button", { name: t.edit }));
     expect(within(screen.getByRole("dialog")).getByLabelText(`${t.field} (°F)`)).toHaveValue("98.6");
   });

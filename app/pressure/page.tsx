@@ -1,6 +1,5 @@
 "use client";
 
-import { History } from "@/components/history/History";
 import { LocalReadingsView } from "@/components/measure/LocalReadingsView";
 import { Measure } from "@/components/measure/Measure";
 import { TypePage } from "@/components/shared/TypePage";
@@ -17,12 +16,5 @@ const GuestPressure = () => {
 };
 
 export default function PressurePage() {
-  return (
-    <TypePage
-      type="bloodPressure"
-      form={<Measure />}
-      history={<History />}
-      guest={<GuestPressure />}
-    />
-  );
+  return <TypePage type="bloodPressure" form={<Measure />} guest={<GuestPressure />} />;
 }

@@ -95,4 +95,29 @@ describe.each(types)("$type readings", ({ type, table, values }) => {
     await act(() => expect(result.current.add(values as never)).rejects.toBeDefined());
     expect(result.current.isSaving).toBe(false);
   });
+
+  it("are all loaded, although the database gives at most 1000 at a time", async () => {
+    const start = Date.parse(OLDER);
+    // Many share a time, so the order in which pages are cut has to be certain.
+    fakeSupabase.addReadings(
+      table,
+      userId,
+      Array.from({ length: 2300 }, (_, index) => ({
+        ...values,
+        recorded_at: new Date(start + Math.floor(index / 50) * 60_000).toISOString(),
+      })),
+    );
+    const result = await open();
+
+    expect(new Set(result.current.readings.map(({ id }) => id)).size).toBe(2300);
+    expect(result.current.readings.at(-1)!.recorded_at).toBe(OLDER);
+  });
+
+  it("fail to load as a whole if a part of them can't be loaded", async () => {
+    fakeSupabase.addReadings(table, userId, Array.from({ length: 1001 }, () => values));
+    fakeSupabase.failNext(table, "select", { after: 1 });
+    const result = await open();
+
+    expect(result.current).toMatchObject({ failed: true, readings: [] });
+  });
 });

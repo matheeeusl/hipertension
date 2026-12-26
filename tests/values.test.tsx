@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeSupabase } from "./support/fakeSupabase";
+import { findReading } from "./support/history";
 import { renderApp } from "./support/renderApp";
 
 let userId: string;
@@ -11,8 +12,8 @@ beforeEach(() => {
 
 type User = ReturnType<typeof renderApp>;
 
-const openEdit = async (user: User, cell: string) => {
-  await user.click(await screen.findByRole("cell", { name: cell }));
+const openEdit = async (user: User, shown: string) => {
+  await user.click(await findReading(shown));
   await user.click(await screen.findByRole("button", { name: "Edit" }));
   return within(screen.getByRole("dialog"));
 };
@@ -30,11 +31,11 @@ describe("temperature", () => {
     localStorage.setItem("temperatureUnit", locale === "en" ? "F" : "C");
     const words =
       locale === "en"
-        ? { cell: "99.1 °F", edit: "Edit", notes: /^Notes/, save: "Save" }
-        : { cell: "37.3 °C", edit: "Editar", notes: /^Observações/, save: "Salvar" };
+        ? { shown: "99.1 °F", edit: "Edit", notes: /^Notes/, save: "Save" }
+        : { shown: "37.3 °C", edit: "Editar", notes: /^Observações/, save: "Salvar" };
     fakeSupabase.addReadings("temperature_readings", userId, [{ temperature: 37.28 }]);
     const user = renderApp("/temperature");
-    await user.click(await screen.findByRole("cell", { name: words.cell }));
+    await user.click(await findReading(words.shown));
     await user.click(await screen.findByRole("button", { name: words.edit }));
     const dialog = within(screen.getByRole("dialog"));
 
@@ -154,11 +155,11 @@ describe("blood pressure", () => {
       "Diastolic pressure must be between 40 and 200 mmHg",
     ];
 
-    await screen.findByRole("cell", { name: "120" });
+    await findReading("120/75 mmHg");
     await fill(screen);
     for (const message of messages) expect(await screen.findByText(message)).toBeVisible();
 
-    const dialog = await openEdit(user, "120");
+    const dialog = await openEdit(user, "120/75 mmHg");
     await fill(dialog);
     for (const message of messages) expect(await dialog.findByText(message)).toBeVisible();
     expect(fakeSupabase.readings("blood_pressure_readings")).toMatchObject([

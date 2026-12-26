@@ -3,6 +3,7 @@ import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { exportedFile } from "./support/exports";
 import { fakeSupabase } from "./support/fakeSupabase";
+import { findReading } from "./support/history";
 import { renderApp } from "./support/renderApp";
 
 const words = {
@@ -45,13 +46,13 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
     ]);
     const user = renderApp("/pressure");
 
-    const cell = await screen.findByRole("cell", { name: t.stage2 });
+    const row = await findReading(t.stage2);
     expect(screen.getByText(t.lowCategories)).toBeVisible();
-    const [row, ...others] = await exportedRows(user, t);
-    expect(row.split(",").slice(2, 5)).toEqual(["150", "45", t.stage2]);
+    const [exported, ...others] = await exportedRows(user, t);
+    expect(exported.split(",").slice(2, 5)).toEqual(["150", "45", t.stage2]);
     expect(others).toHaveLength(0);
 
-    await user.click(cell);
+    await user.click(row);
     expect(within(await screen.findByRole("dialog")).getByText(t.stage2)).toBeVisible();
   });
 
@@ -63,12 +64,12 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
     ]);
     const user = renderApp("/temperature");
 
-    const cell = await screen.findByRole("cell", { name: t.lowGradeFever });
-    expect(screen.getByRole("cell", { name: t.shown })).toBeVisible();
-    const [row] = await exportedRows(user, t);
-    expect(row.split(",")).toContain(t.lowGradeFever);
+    const row = await findReading(t.lowGradeFever);
+    expect(row).toHaveTextContent(t.shown);
+    const [exported] = await exportedRows(user, t);
+    expect(exported.split(",")).toContain(t.lowGradeFever);
 
-    await user.click(cell);
+    await user.click(row);
     expect(within(await screen.findByRole("dialog")).getByText(t.lowGradeFever)).toBeVisible();
   });
 

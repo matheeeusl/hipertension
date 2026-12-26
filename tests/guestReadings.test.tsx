@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase } from "./support/fakeSupabase";
+import { findReading } from "./support/history";
 import { renderApp } from "./support/renderApp";
 import { goTo } from "./support/router";
 
@@ -77,7 +78,7 @@ describe("guest readings after signing in", () => {
 
     await offerIsGone();
     act(() => goTo("/pressure"));
-    expect(await screen.findByRole("cell", { name: "131" })).toBeVisible();
+    expect(await findReading("131/82 mmHg")).toBeVisible();
     const [moved, ...others] = fakeSupabase.readings(TABLE);
     expect(others).toEqual([]);
     expect(moved).toMatchObject({

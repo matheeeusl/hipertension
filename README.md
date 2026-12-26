@@ -20,10 +20,10 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 - Record systolic/diastolic readings with optional notes (max 240 characters)
 - Record weight readings (kg) with optional notes — authenticated users only
 - Record body temperature readings (°C / °F) with optional notes — authenticated users only
-- Interactive combined chart (BP + weight + temperature) with period filters (3 days, 1 week, 1 month, 3 months, all)
+- Interactive combined chart (BP + weight + temperature) with periods (last 7, 30 or 90 days, or all)
 - Multi-axis chart with per-series show/hide toggles
-- History tables with column sorting and period filter — capped at 5 rows per page
-- Click any table row to open a detail modal; BP readings support inline editing from the modal
+- A page per type: the latest reading as a huge number, with its age, its place on a scale of categories and a comparison with the 30-day average, then a history by day for the last 7, 30 or 90 days or all readings, with a note where days were skipped (2 or more for blood pressure, 7 or more for the others)
+- Tap a reading in the list to see its details, edit it or delete it
 - Full CRUD for blood pressure, weight, and temperature readings
 - BP category classification based on 2017 ACC/AHA guidelines; the two low categories are the app's own
 - Temperature category classification (hypothermia → hyperthermia)
@@ -218,14 +218,15 @@ api/
 components/
   auth/                 # LoginForm, SignInGate (what a page shows until it is known who is signed in)
   graph/                # Combined multi-series chart (Graph, MultiSeriesLineChart, ChartToggleButtons)
-  history/              # BP history table with sort and period filter
+  history/              # History of any type: period, list by day with gaps, "Show more", details and deleting
   measure/              # BP measure form + local readings list
   nav/                  # AppFrame (name, tabs, Settings)
-  shared/               # Reusable primitives (ChoiceGroup: one answer out of a few, LanguageChoice, PageState: loading, connection error or content; LoadingSpinner, ErrorAlert, SortableHead,
-  |                     #   HistoryPagination, DeleteConfirmDialog, ReadingTableRow, ReadingDialog, …)
-  temperature/          # TemperatureForm, TemperatureHistory, TemperatureTableRow
+  shared/               # Reusable primitives (ChoiceGroup: one answer out of a few, LanguageChoice, PageState: loading, connection error or content; LoadingSpinner, ErrorAlert, CategoryLabel,
+  |                     #   TypePage, DeleteConfirmDialog, ReadingTableRow (guests), ReadingDialog, …)
+  temperature/          # TemperatureForm, TemperatureDialog
+  type/                 # Top of a type page: LatestReading, CategoryScale
   ui/                   # UI primitives (shadcn/ui)
-  weight/               # WeightForm, WeightHistory, WeightTableRow
+  weight/               # WeightForm, WeightDialog
   wrapper/              # Redux Provider wrapper
 contexts/
   AuthContext.tsx             # Who is signed in
@@ -235,7 +236,8 @@ hooks/
   useAuth.ts            # Supabase Auth state
   useGuestReadings.ts   # Guest readings: tab storage and the move to an account
   useRememberedChoice.ts  # A setting kept on the device
-  usePagination.ts      # Splits a history into pages
+  useToday.ts           # The current day, also when the page stays open overnight
+  useFocusReturn.ts     # Puts the keyboard back after a dialog closes
 interfaces/             # TypeScript interfaces (Reading, BloodPressure, Weight, Temperature)
 locales/                # EN and PT-BR translation strings
 store/                  # Redux store
@@ -247,11 +249,11 @@ utils/
   categoryColors.ts         # Text colour of each category
   chart.ts                  # BP data transformation
   measurementsChart.ts      # Weight & temperature data transformation
-  measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories
+  measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories and their scales, gap length
   startingLocale.ts         # First-visit language, also used before the first paint
   readingSchema.ts          # Form checks and messages for values and notes
   formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
-  periodFilter.ts           # Cutoff date of each history period
+  readingHistory.ts         # Periods, days, gaps and the 30-day average, by calendar day
   readingExport.tsx         # CSV and PDF exports of any measurement type
   captureChart.ts           # Turns a chart into a picture for the PDF
 ```
