@@ -1,139 +1,72 @@
-import { CartesianGrid, Customized, Line, LineChart, XAxis, YAxis } from "recharts";
+import { ChartDrawing, LineSample, SAMPLE_WIDTH, type ChartColors } from "@/components/chart/ChartDrawing";
 import type { Reading } from "@/interfaces/Reading";
 import { translations, type Locale } from "@/locales";
-import type { Translations } from "@/locales/en";
-import { formatChartDate } from "@/utils/formatDate";
-import {
-  toFieldText,
-  unitLabel,
-  type MeasurementType,
-  type TemperatureUnit,
-  type ValueField,
-} from "@/utils/measurementTypes";
+import { chartLayout } from "@/utils/chartLayout";
+import { chartDates, chartSeries, hasGap } from "@/utils/chartSeries";
+import type { MeasurementType, TemperatureUnit } from "@/utils/measurementTypes";
+import type { Period } from "@/utils/readingHistory";
 
-interface Series {
-  field: ValueField;
-  name: (t: Translations) => string;
-  color: string;
-}
-
-/** `margin` is the space above and below the values, in the unit shown. */
-const charts: Record<MeasurementType, { series: Series[]; margin: number }> = {
-  bloodPressure: {
-    series: [
-      {
-        field: "systolic_pressure",
-        name: (t) => t.history.columns.systolic,
-        color: "rgb(54, 162, 235)",
-      },
-      {
-        field: "diastolic_pressure",
-        name: (t) => t.history.columns.diastolic,
-        color: "rgb(255, 99, 132)",
-      },
-    ],
-    margin: 10,
+/** The light theme's lines, on white. The same whatever the theme, and written out: page styles don't reach a picture. */
+const paperColors: ChartColors = {
+  lines: {
+    systolic_pressure: "hsl(214, 72%, 43.1%)",
+    diastolic_pressure: "hsl(17, 76%, 42.7%)",
+    weight: "hsl(167, 100%, 24.5%)",
+    temperature: "hsl(40, 100%, 28%)",
   },
-  weight: {
-    series: [{ field: "weight", name: (t) => t.weight.columns.weight, color: "rgb(34, 197, 94)" }],
-    margin: 2,
-  },
-  temperature: {
-    series: [
-      {
-        field: "temperature",
-        name: (t) => t.temperature.columns.temperature,
-        color: "rgb(249, 115, 22)",
-      },
-    ],
-    margin: 1,
-  },
+  surface: "#fff",
+  text: "#333",
+  grid: "#ccc",
 };
 
-const WIDTH = 800;
-const HEIGHT = 320;
-const FONT = "Helvetica, Arial, sans-serif";
-const LEGEND_ITEM_WIDTH = 110;
+/** On an A4 page, one pixel here comes out as about one CSS pixel. */
+const WIDTH = 680;
+const CHART_HEIGHT = 280;
+const LEGEND_HEIGHT = 28;
+const NOTE_HEIGHT = 24;
+const LEGEND_ITEM_WIDTH = 130;
 
 interface Props<T extends MeasurementType> {
   type: T;
   readings: Reading<T>[];
+  period: Period;
   unit?: TemperatureUnit;
   locale: Locale;
 }
 
-/** The chart in an exported PDF. It is one SVG at a fixed size: see `captureChart`. */
-export const ExportChart = <T extends MeasurementType>({ type, readings, unit, locale }: Props<T>) => {
+/** The type page's chart for an exported PDF. It is one SVG at a fixed size: see `captureChart`. */
+export const ExportChart = <T extends MeasurementType>({ type, readings, period, unit, locale }: Props<T>) => {
   const t = translations[locale];
-  const { series, margin } = charts[type];
+  const series = [chartSeries(type, readings, { t, unit })];
+  const layout = chartLayout(series, {
+    ...chartDates(period, series, Date.now()),
+    width: WIDTH,
+    height: CHART_HEIGHT,
+    locale,
+    unit,
+  });
+  const showsNote = hasGap(series);
 
-  const points = readings
-    .toSorted((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime())
-    .map((reading) => ({
-      date: formatChartDate(reading.recorded_at, locale),
-      ...Object.fromEntries(
-        series.map(({ field }) => {
-          const stored = (reading as unknown as Record<ValueField, number>)[field];
-          return [field, Number(toFieldText(field, stored, unit))];
-        }),
-      ),
-    }));
-
-  const legend = (
-    <g>
-      {series.map(({ field, name, color }, i) => (
-        <g key={field} transform={`translate(${80 + i * LEGEND_ITEM_WIDTH}, 16)`}>
-          <line x2={18} stroke={color} strokeWidth={2} />
-          <circle cx={9} r={3} fill="#fff" stroke={color} strokeWidth={2} />
-          <text x={24} dy="0.35em" fontSize={12} fontFamily={FONT} fill="#444">
-            {name(t)}
+  return (
+    <svg
+      width={WIDTH}
+      height={LEGEND_HEIGHT + CHART_HEIGHT + (showsNote ? NOTE_HEIGHT : 0)}
+      fontFamily="Helvetica, Arial, sans-serif"
+      fontSize={12}
+      fill={paperColors.text}
+    >
+      {series[0].lines.map(({ field, name }, i) => (
+        <g key={field} transform={`translate(${i * LEGEND_ITEM_WIDTH}, 2)`}>
+          <LineSample field={field} colors={paperColors} />
+          <text x={SAMPLE_WIDTH + 6} y={6} dy="0.35em">
+            {name}
           </text>
         </g>
       ))}
-    </g>
-  );
-
-  return (
-    <LineChart
-      width={WIDTH}
-      height={HEIGHT}
-      data={points}
-      margin={{ top: 36, right: 30, left: 20, bottom: 30 }}
-    >
-      <CartesianGrid strokeDasharray="3 3" stroke="#ccc" />
-      <XAxis
-        dataKey="date"
-        angle={-45}
-        textAnchor="end"
-        height={60}
-        tick={{ fontSize: 11, fontFamily: FONT }}
-      />
-      <YAxis
-        domain={[
-          (min: number) => Math.floor(min - margin),
-          (max: number) => Math.ceil(max + margin),
-        ]}
-        allowDecimals={type !== "bloodPressure"}
-        tick={{ fontSize: 12, fontFamily: FONT }}
-        label={{
-          value: unitLabel(series[0].field, unit),
-          angle: -90,
-          position: "insideLeft",
-          fontFamily: FONT,
-        }}
-      />
-      {series.map(({ field, color }) => (
-        <Line
-          key={field}
-          dataKey={field}
-          type="monotone"
-          stroke={color}
-          strokeWidth={2}
-          dot={{ r: 3 }}
-          isAnimationActive={false}
-        />
-      ))}
-      <Customized component={legend} />
-    </LineChart>
+      <g transform={`translate(0, ${LEGEND_HEIGHT})`}>
+        <ChartDrawing layout={layout} colors={paperColors} />
+      </g>
+      {showsNote && <text y={LEGEND_HEIGHT + CHART_HEIGHT + 16}>{t.chart.gapNote}</text>}
+    </svg>
   );
 };

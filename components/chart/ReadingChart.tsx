@@ -15,7 +15,7 @@ import {
   type ChartSeries,
 } from "@/utils/chartSeries";
 import { formatMoment } from "@/utils/formatDate";
-import { ChartDrawing, Mark, screenColors } from "./ChartDrawing";
+import { ChartDrawing, LineSample, Mark, SAMPLE_HEIGHT, SAMPLE_WIDTH, screenColors } from "./ChartDrawing";
 
 /** Charts that are pointed at together, each at its reading nearest to the same time. */
 interface LinkedCharts {
@@ -211,9 +211,8 @@ export const ChartLegend = ({ series }: { series: ChartSeries[] }) => {
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       {lines.map(({ field, name }) => (
         <li key={field} className="flex items-center gap-1.5">
-          <svg width={22} height={12} aria-hidden>
-            <line x1={1} x2={21} y1={6} y2={6} stroke={screenColors.lines[field]} strokeWidth={2} />
-            <Mark x={11} y={6} field={field} colors={screenColors} />
+          <svg width={SAMPLE_WIDTH} height={SAMPLE_HEIGHT} aria-hidden>
+            <LineSample field={field} colors={screenColors} />
           </svg>
           {name}
         </li>

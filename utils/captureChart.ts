@@ -2,8 +2,8 @@ import type { ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
-/** Pixels per chart pixel, so it stays sharp in print. */
-const SCALE = 2;
+/** Pixels per chart pixel. Makes almost 300 per inch in print. */
+const SCALE = 3;
 
 export interface ChartImage {
   /** A data URL. */
