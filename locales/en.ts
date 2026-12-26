@@ -157,32 +157,16 @@ export const en = {
     sharedScale: "Systolic and diastolic share one.",
   },
   graph: {
-    title: "Monitoring",
     filters: {
       "7days": "Last 7 days",
       "30days": "Last 30 days",
       "90days": "Last 90 days",
       all: "All data",
     },
-    showing: "Showing",
-    measurement: "measurement",
-    measurements: "measurements",
-    noData: "No data available for the selected period.",
-    noMeasurements: "No measurements found.",
-    loadingText: "Loading chart...",
-    loadError: "Failed to load readings.",
     dateLabel: "Date",
-    showBp: "Show Blood Pressure",
-    hideBp: "Hide Blood Pressure",
-    showWeight: "Show Weight",
-    hideWeight: "Hide Weight",
-    showTemperature: "Show Temperature",
-    hideTemperature: "Hide Temperature",
   },
   history: {
     title: "Blood Pressure History",
-    reading: "reading",
-    readings: "readings",
     columns: {
       systolic: "Systolic",
       diastolic: "Diastolic",
@@ -202,19 +186,9 @@ export const en = {
     },
     lowCategoriesNote: "The Low and Low (Severe) categories are the app's own, not part of the guideline.",
   },
-  localReadings: {
-    title: "Session Readings",
-    notSaved: "not saved",
-    logIn: "Log in to save",
-    columns: {
-      systolic: "Systolic",
-      diastolic: "Diastolic",
-      category: "Category",
-      time: "Time",
-      notes: "Notes",
-    },
-  },
   guestReadings: {
+    notice: "Readings you add here are kept only in this browser tab. If you close it, they're lost.",
+    signIn: "Sign in to keep them",
     question: (count: number) =>
       `Add ${count} ${count === 1 ? "reading" : "readings"} to your account?`,
     explanation: (email: string) =>

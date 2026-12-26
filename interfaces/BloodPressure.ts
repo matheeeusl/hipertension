@@ -9,11 +9,3 @@ export interface BloodPressure {
   created_at: string;
   updated_at: string;
 }
-
-// For chart data transformation
-export interface BloodPressureChartData {
-  date: string;
-  datetime: string;
-  systolic: number;
-  diastolic: number;
-}
