@@ -7,6 +7,7 @@ import { transformBloodPressureData } from "@/utils/chart";
 import { transformWeightData, transformTemperatureData } from "@/utils/measurementsChart";
 import { BloodPressure, BloodPressureChartData } from "@/interfaces/BloodPressure";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { FilterButtonGroup } from "@/components/shared/FilterButtonGroup";
@@ -63,6 +64,7 @@ interface GraphProps {
 
 export const Graph = ({ readings: propReadings }: GraphProps) => {
   const { t, locale } = useLocale();
+  const { unit } = useTemperatureUnit();
   const bloodPressure = useAccountReadings("bloodPressure");
   const weight = useAccountReadings("weight");
   const temperature = useAccountReadings("temperature");
@@ -92,9 +94,9 @@ export const Graph = ({ readings: propReadings }: GraphProps) => {
   const chartData = useMemo(() => {
     const bpPoints = transformBloodPressureData(bpData, locale);
     const wPoints = isAuthenticated ? transformWeightData(weightData, locale) : [];
-    const tPoints = isAuthenticated ? transformTemperatureData(temperatureData, locale) : [];
+    const tPoints = isAuthenticated ? transformTemperatureData(temperatureData, unit, locale) : [];
     return filterDataByPeriod(mergeChartData(bpPoints, wPoints, tPoints), selectedPeriod);
-  }, [bpData, weightData, temperatureData, isAuthenticated, selectedPeriod, locale]);
+  }, [bpData, weightData, temperatureData, isAuthenticated, selectedPeriod, locale, unit]);
 
   const xAxisInterval = useMemo(() => {
     if (chartData.length <= 7) return 0;

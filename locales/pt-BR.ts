@@ -17,6 +17,8 @@ export const ptBR: Translations = {
   settings: {
     language: "Idioma",
     theme: "Tema",
+    themes: { device: "Dispositivo", light: "Claro", dark: "Escuro" },
+    temperatureUnit: "Unidade de temperatura",
     signOutError: "Não foi possível sair. Verifique sua conexão e tente novamente.",
   },
   auth: {
@@ -209,8 +211,6 @@ export const ptBR: Translations = {
   temperature: {
     title: "Aferir Temperatura",
     temperatureLabel: "Temperatura",
-    unitCelsius: "°C",
-    unitFahrenheit: "°F",
     recordedAtLabel: "Horário da Medição (opcional)",
     notesLabel: "Observações (opcional)",
     notesPlaceholder: "ex.: pela manhã, após exercício...",

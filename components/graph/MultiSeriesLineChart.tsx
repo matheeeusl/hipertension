@@ -8,6 +8,8 @@ import {
   ChartTooltipContent,
 } from "../ui/chart";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
+import { unitLabel } from "@/utils/measurementTypes";
 
 export type MergedChartData = {
   date: string;
@@ -49,6 +51,7 @@ export const MultiSeriesLineChart = ({
   rightMargin,
 }: Props) => {
   const { t } = useLocale();
+  const { unit } = useTemperatureUnit();
 
   const chartConfig = {
     systolic: { label: t.history.columns.systolic, color: chartColors.systolic },
@@ -106,7 +109,7 @@ export const MultiSeriesLineChart = ({
             domain={["dataMin - 0.5", "dataMax + 0.5"]}
             tick={{ fontSize: 12 }}
             label={{
-              value: "°C",
+              value: unitLabel("temperature", unit),
               angle: -90,
               position: tempOrientation === "right" ? "insideRight" : "insideLeft",
             }}

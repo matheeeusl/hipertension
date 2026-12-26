@@ -7,6 +7,7 @@ let userId: string;
 
 beforeEach(() => {
   userId = fakeSupabase.signedIn().id;
+  localStorage.setItem("temperatureUnit", "F");
   // Failures are also logged for developers.
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -75,7 +76,7 @@ const examples: Example[] = [
     retyped: "100.4",
     editedCell: "100.4 °F",
     edited: { temperature: 38 },
-    pt: { save: "Salvar", labels: [/^Temperatura/], cell: "37.0 °C" },
+    pt: { save: "Salvar", labels: [/^Temperatura/], cell: "98.6 °F" },
     messages: { add: "Failed to save temperature", edit: "Failed to update reading" },
     ptMessages: { add: "Falha ao salvar temperatura", edit: "Falha ao atualizar medição" },
   },
@@ -236,8 +237,7 @@ describe.each(examples)("$name readings", (type) => {
     const user = open();
 
     for (const [index, label] of type.pt.labels.entries()) {
-      const text = type.name === "temperature" ? "37" : type.typed[index][1];
-      await user.type(await screen.findByLabelText(label), text);
+      await user.type(await screen.findByLabelText(label), type.typed[index][1]);
     }
     await user.click(screen.getByRole("button", { name: type.pt.save }));
     expect(await screen.findByText(type.ptMessages.add)).toBeInTheDocument();

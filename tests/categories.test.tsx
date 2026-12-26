@@ -7,6 +7,7 @@ import { renderApp } from "./support/renderApp";
 
 const words = {
   en: {
+    unit: "F",
     shown: "99.1 °F",
     systolic: /^Systolic/,
     diastolic: /^Diastolic/,
@@ -18,6 +19,7 @@ const words = {
     lowCategories: /Low and Low \(Severe\) categories are the app's own/,
   },
   "pt-BR": {
+    unit: "C",
     shown: "37.3 °C",
     systolic: /^Pressão Sistólica/,
     diastolic: /^Pressão Diastólica/,
@@ -55,6 +57,7 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
 
   it("37.28 °C has the category of 37.3 °C in the history, details and export", async () => {
     localStorage.setItem("locale", locale);
+    localStorage.setItem("temperatureUnit", t.unit);
     fakeSupabase.addReadings("temperature_readings", fakeSupabase.signedIn().id, [
       { temperature: 37.28 },
     ]);

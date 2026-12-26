@@ -54,3 +54,13 @@ export const renderPublished = (path: keyof typeof pages) => {
   goTo(path);
   document.body.innerHTML = renderToString(app);
 };
+
+/** Opens a page the way a visitor does: as it is published, then taken over by the script. */
+export const hydratePublished = (path: keyof typeof pages) => {
+  goTo(path);
+  const container = document.createElement("div");
+  container.innerHTML = renderToString(app);
+  document.body.append(container);
+  render(app, { container, hydrate: true });
+  return userEvent.setup();
+};

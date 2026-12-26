@@ -15,6 +15,8 @@ export const en = {
   settings: {
     language: "Language",
     theme: "Theme",
+    themes: { device: "Device", light: "Light", dark: "Dark" },
+    temperatureUnit: "Temperature unit",
     signOutError: "Couldn't sign out. Check your connection and try again.",
   },
   auth: {
@@ -207,8 +209,6 @@ export const en = {
   temperature: {
     title: "Record Temperature",
     temperatureLabel: "Temperature",
-    unitCelsius: "°C",
-    unitFahrenheit: "°F",
     recordedAtLabel: "Measurement Time (optional)",
     notesLabel: "Notes (optional)",
     notesPlaceholder: "e.g., morning, after exercise...",

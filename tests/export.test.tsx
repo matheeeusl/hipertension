@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/locales";
+import type { TemperatureUnit } from "@/utils/measurementTypes";
 import { exportedFile } from "./support/exports";
 import { fakeSupabase, type TableName } from "./support/fakeSupabase";
 import { renderApp } from "./support/renderApp";
@@ -38,9 +39,10 @@ const pages = {
 const openHistory = async (
   table: TableName,
   readings: Parameters<typeof fakeSupabase.addReadings>[2],
-  { locale = "en" }: { locale?: Locale } = {},
+  { locale = "en", unit = "C" }: { locale?: Locale; unit?: TemperatureUnit } = {},
 ) => {
   localStorage.setItem("locale", locale);
+  localStorage.setItem("temperatureUnit", unit);
   fakeSupabase.addReadings(table, fakeSupabase.signedIn().id, readings);
   const user = renderApp(pages[table]);
   await screen.findByRole("button", { name: menu[locale].button });
@@ -111,9 +113,9 @@ const cases = [
     readings: temperature,
     file: "temperature-history-all-data",
     rows: [
-      "Date,Time,Temperature (°F),Category,Notes",
-      "2026-06-02,21:30,100.5,Fever,Após café",
-      "2026-06-01,08:05,99.1,Low-grade Fever,",
+      "Date,Time,Temperature (°C),Category,Notes",
+      "2026-06-02,21:30,38.1,Fever,Após café",
+      "2026-06-01,08:05,37.3,Low-grade Fever,",
     ],
   },
   {
@@ -164,17 +166,14 @@ describe.each(cases)("$table export ($locale)", ({ locale, table, readings, file
 });
 
 describe("exported CSV", () => {
-  it("uses the temperature unit chosen on the screen", async () => {
-    const user = await openHistory("temperature_readings", temperature);
-    await user.click(screen.getAllByRole("button", { name: "°C" }).at(-1)!);
-    expect(await screen.findByRole("cell", { name: "37.3 °C" })).toBeVisible();
-
+  it("uses the chosen temperature unit", async () => {
+    const user = await openHistory("temperature_readings", temperature, { unit: "F" });
     const { text } = await exportedFile(user, "Export", "Export as CSV");
 
     expect(text.split("\n")).toEqual([
-      "Date,Time,Temperature (°C),Category,Notes",
-      "2026-06-02,21:30,38.1,Fever,Após café",
-      "2026-06-01,08:05,37.3,Low-grade Fever,",
+      "Date,Time,Temperature (°F),Category,Notes",
+      "2026-06-02,21:30,100.5,Fever,Após café",
+      "2026-06-01,08:05,99.1,Low-grade Fever,",
     ]);
   });
 

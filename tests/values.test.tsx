@@ -23,8 +23,11 @@ const replace = async (user: User, field: HTMLElement, text: string) => {
 };
 
 describe("temperature", () => {
+  beforeEach(() => localStorage.setItem("temperatureUnit", "F"));
+
   it.each(["en", "pt-BR"])("keeps 37.28 °C when only the notes are edited (%s)", async (locale) => {
     localStorage.setItem("locale", locale);
+    localStorage.setItem("temperatureUnit", locale === "en" ? "F" : "C");
     const words =
       locale === "en"
         ? { cell: "99.1 °F", edit: "Edit", notes: /^Notes/, save: "Save" }
@@ -46,7 +49,7 @@ describe("temperature", () => {
 
   it("shows a °F entry with the same value when it is reopened", async () => {
     const user = renderApp("/temperature");
-    await user.type(await screen.findByLabelText("Temperature"), "100,3");
+    await user.type(await screen.findByLabelText("Temperature (°F)"), "100,3");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     const dialog = await openEdit(user, "100.3 °F");
@@ -58,7 +61,7 @@ describe("temperature", () => {
     const user = renderApp("/temperature");
     const message = "Temperature must be between 93.2 and 107.6 °F";
 
-    await user.type(await screen.findByLabelText("Temperature"), "108");
+    await user.type(await screen.findByLabelText("Temperature (°F)"), "108");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(message)).toBeVisible();
 

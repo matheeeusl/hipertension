@@ -5,14 +5,16 @@ import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import type { MeasurementType } from "@/utils/measurementTypes";
 import { exportReadings, type ExportFormat, type ReadingExport } from "@/utils/readingExport";
 
-type ExportMenuProps<T extends MeasurementType> = Omit<ReadingExport<T>, "locale">;
+type ExportMenuProps<T extends MeasurementType> = Omit<ReadingExport<T>, "locale" | "unit">;
 
-/** Exports the given readings in the app's language. */
+/** Exports the given readings in the app's language and temperature unit. */
 export const ExportMenu = <T extends MeasurementType>(props: ExportMenuProps<T>) => {
   const { t, locale } = useLocale();
+  const { unit } = useTemperatureUnit();
   const [isExporting, setIsExporting] = useState(false);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -32,7 +34,7 @@ export const ExportMenu = <T extends MeasurementType>(props: ExportMenuProps<T>)
     setOpen(false);
     setIsExporting(true);
     try {
-      await exportReadings(as, { ...props, locale });
+      await exportReadings(as, { ...props, locale, unit });
     } catch (error) {
       console.error("Export failed:", error);
       toast.error(as === "csv" ? t.export.csvError : t.export.pdfError);

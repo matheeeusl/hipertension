@@ -95,4 +95,8 @@
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
+  /* Set before the first paint and removed with the right words: utils/startingLocale.ts. */
+  [data-hide-words] body {
+    -webkit-text-fill-color: transparent;
+  }
 }
