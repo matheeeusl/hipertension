@@ -9,8 +9,16 @@
  */
 @layer base {
   :root {
-    /* A light theme that isn't too bright. */
-    --background: 225 41% 83.3%;
+    /*
+     * Keeps browsers that darken light websites, as on many Android phones, from
+     * doing so here. They would lighten the text and leave the background.
+     */
+    color-scheme: only light;
+    /*
+     * A light theme that isn't too bright. Below 84%, a browser that darkens this
+     * page all the same takes the background for a dark one and leaves it.
+     */
+    --background: 225 41% 84%;
     --foreground: 230 66% 18.2%;
     --card: 224 44% 88.0%;
     --card-foreground: 230 66% 18.2%;
@@ -47,6 +55,7 @@
     --radius: 0.5rem;
   }
   .dark {
+    color-scheme: dark;
     --background: 232 55% 12.9%;
     --foreground: 233 100% 96.7%;
     --card: 232 51% 20.8%;
