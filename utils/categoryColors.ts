@@ -1,18 +1,18 @@
 import type { BloodPressureCategory, TemperatureCategory } from "./measurementTypes";
 
-/** The text colour of each category. */
+/** The text colour of each category. Several share one: always show its name too. */
 export const categoryColors: Record<BloodPressureCategory | TemperatureCategory, string> = {
-  crisis: "text-red-900",
-  stage2: "text-red-600",
-  stage1: "text-orange-600",
-  elevated: "text-yellow-600",
-  normal: "text-green-600",
-  low: "text-blue-600",
-  lowSevere: "text-purple-700",
-  hyperthermia: "text-red-900",
-  highFever: "text-red-600",
-  fever: "text-orange-600",
-  lowGradeFever: "text-yellow-600",
-  belowNormal: "text-blue-600",
-  hypothermia: "text-purple-700",
+  crisis: "text-critical",
+  stage2: "text-critical",
+  stage1: "text-serious",
+  elevated: "text-warning",
+  normal: "text-good",
+  low: "text-cool",
+  lowSevere: "text-cool",
+  hyperthermia: "text-critical",
+  highFever: "text-critical",
+  fever: "text-serious",
+  lowGradeFever: "text-warning",
+  belowNormal: "text-cool",
+  hypothermia: "text-cool",
 };

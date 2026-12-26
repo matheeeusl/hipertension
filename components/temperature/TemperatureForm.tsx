@@ -94,11 +94,11 @@ export const TemperatureForm = () => {
                       inputMode="decimal"
                       id="temperature"
                       placeholder={unit === "C" ? "37.0" : "98.6"}
-                      className={cn("w-28", errors.temperature && "border-red-500")}
+                      className={cn("w-28", errors.temperature && "border-destructive")}
                       {...register("temperature")}
                     />
                     {errors.temperature && (
-                      <p className="text-red-500 text-xs mt-1">{errors.temperature.message}</p>
+                      <p className="text-destructive text-xs mt-1">{errors.temperature.message}</p>
                     )}
                   </div>
                   <div className="flex border rounded-md overflow-hidden h-10">
@@ -145,11 +145,11 @@ export const TemperatureForm = () => {
                 id="notes"
                 maxLength={NOTES_MAX_LENGTH}
                 placeholder={t.temperature.notesPlaceholder}
-                className={cn(errors.notes && "border-red-500")}
+                className={cn(errors.notes && "border-destructive")}
                 {...register("notes")}
               />
               {errors.notes && (
-                <p className="text-red-500 text-xs mt-1">{errors.notes.message}</p>
+                <p className="text-destructive text-xs mt-1">{errors.notes.message}</p>
               )}
             </div>
           </div>

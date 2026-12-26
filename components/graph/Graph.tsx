@@ -123,17 +123,17 @@ export const Graph = ({ readings: propReadings }: GraphProps) => {
 
   if (isLoading) return <LoadingSpinner text={t.graph.loadingText} size="sm" />;
   if (failed && !hasAnyData) return <ErrorAlert message={t.graph.loadError} />;
-  if (!hasAnyData) return <p className="text-sm text-gray-500">{t.graph.noMeasurements}</p>;
+  if (!hasAnyData) return <p className="text-sm text-muted-foreground">{t.graph.noMeasurements}</p>;
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex justify-between items-center">
+        <div className="flex flex-wrap justify-between items-center gap-2">
           <h3 className="text-lg font-semibold">{t.graph.title}</h3>
           <FilterButtonGroup options={filterOptions} selected={selectedPeriod} onSelect={setSelectedPeriod} />
         </div>
         {hasVisibleSeries && chartData.length > 0 && (
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-muted-foreground">
             {t.graph.showing} {chartData.length}{" "}
             {chartData.length !== 1 ? t.graph.measurements : t.graph.measurement}
           </p>
@@ -142,7 +142,7 @@ export const Graph = ({ readings: propReadings }: GraphProps) => {
       <CardContent>
         {failed && <ErrorAlert message={t.graph.loadError} />}
         {hasVisibleSeries && chartData.length === 0 && (
-          <p className="text-center text-gray-500 py-8">{t.graph.noData}</p>
+          <p className="text-center text-muted-foreground py-8">{t.graph.noData}</p>
         )}
         {hasVisibleSeries && chartData.length > 0 && (
           <MultiSeriesLineChart

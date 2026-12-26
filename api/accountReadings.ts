@@ -188,7 +188,7 @@ const NONE: never[] = [];
  * meant to be shown.
  */
 export const useAccountReadings = <T extends MeasurementType>(type: T) => {
-  const { user, loading: checkingSignIn } = useAuth();
+  const { user, status, connectionError, retry: reconnect } = useAuth();
   const userId = user?.id;
 
   // Not `data`, which keeps the previous person's readings until the next ones load.
@@ -226,17 +226,20 @@ export const useAccountReadings = <T extends MeasurementType>(type: T) => {
   }, [type, userId, addReading, editReading, removeReading]);
 
   // Readings that did load stay on screen even if loading them again fails.
-  const failed = isError && currentData === undefined;
+  const hasNothing = currentData === undefined && status !== "signedOut";
+  // Without a connection to renew the sign-in, requests wait instead of failing.
+  const failed = hasNothing && (isError || connectionError);
 
   return {
     /** Newest first. Empty while loading and after a failure. */
     readings: (currentData ?? NONE) as Reading<T>[],
     /** Nothing to show yet, which includes waiting to know who is signed in. */
-    isLoading: currentData === undefined && !failed && (checkingSignIn || !!userId),
+    isLoading: hasNothing && !failed,
     /** The readings couldn't be loaded. `retry` tries again. */
     failed,
     retry: () => {
-      if (userId) refetch();
+      if (connectionError) reconnect();
+      if (userId && isError) refetch();
     },
     ...actions,
     /** An `add` or `edit` made through this call of the hook is under way. */

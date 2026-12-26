@@ -11,7 +11,7 @@ const readingRows = () => screen.getAllByRole("row").slice(1);
 describe.each([
   {
     type: "blood pressure",
-    tab: "Monitoring",
+    path: "/pressure",
     addReadings: (userId: string) =>
       fakeSupabase.addReadings(
         "blood_pressure_readings",
@@ -25,7 +25,7 @@ describe.each([
   },
   {
     type: "weight",
-    tab: "Weight",
+    path: "/weight",
     addReadings: (userId: string) =>
       fakeSupabase.addReadings(
         "weight_readings",
@@ -35,7 +35,7 @@ describe.each([
   },
   {
     type: "temperature",
-    tab: "Temperature",
+    path: "/temperature",
     addReadings: (userId: string) =>
       fakeSupabase.addReadings(
         "temperature_readings",
@@ -43,11 +43,10 @@ describe.each([
         days.map((day) => ({ temperature: 36 + day / 10, recorded_at: dayInJune(day) })),
       ),
   },
-])("$type history", ({ tab, addReadings }) => {
+] as const)("$type history", ({ path, addReadings }) => {
   it("shows the previous page after deleting the only reading on the last page", async () => {
     addReadings(fakeSupabase.signedIn().id);
-    const user = renderApp("/dashboard");
-    await user.click(await screen.findByRole("button", { name: tab }));
+    const user = renderApp(path);
 
     await user.click(await screen.findByRole("button", { name: "Next" }));
     const [oldest, ...others] = readingRows();

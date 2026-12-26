@@ -9,13 +9,7 @@ beforeEach(() => {
   userId = fakeSupabase.signedIn().id;
 });
 
-const openTab = async (name: string) => {
-  const user = renderApp("/dashboard");
-  await user.click(await screen.findByRole("button", { name }));
-  return user;
-};
-
-type User = Awaited<ReturnType<typeof openTab>>;
+type User = ReturnType<typeof renderApp>;
 
 const openEdit = async (user: User, cell: string) => {
   await user.click(await screen.findByRole("cell", { name: cell }));
@@ -33,10 +27,10 @@ describe("temperature", () => {
     localStorage.setItem("locale", locale);
     const words =
       locale === "en"
-        ? { tab: "Temperature", cell: "99.1 °F", edit: "Edit", notes: /^Notes/, save: "Save" }
-        : { tab: "Temperatura", cell: "37.3 °C", edit: "Editar", notes: /^Observações/, save: "Salvar" };
+        ? { cell: "99.1 °F", edit: "Edit", notes: /^Notes/, save: "Save" }
+        : { cell: "37.3 °C", edit: "Editar", notes: /^Observações/, save: "Salvar" };
     fakeSupabase.addReadings("temperature_readings", userId, [{ temperature: 37.28 }]);
-    const user = await openTab(words.tab);
+    const user = renderApp("/temperature");
     await user.click(await screen.findByRole("cell", { name: words.cell }));
     await user.click(await screen.findByRole("button", { name: words.edit }));
     const dialog = within(screen.getByRole("dialog"));
@@ -51,7 +45,7 @@ describe("temperature", () => {
   });
 
   it("shows a °F entry with the same value when it is reopened", async () => {
-    const user = await openTab("Temperature");
+    const user = renderApp("/temperature");
     await user.type(await screen.findByLabelText("Temperature"), "100,3");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -61,7 +55,7 @@ describe("temperature", () => {
 
   it("refuses the same value when adding and when editing", async () => {
     fakeSupabase.addReadings("temperature_readings", userId, [{ temperature: 37 }]);
-    const user = await openTab("Temperature");
+    const user = renderApp("/temperature");
     const message = "Temperature must be between 93.2 and 107.6 °F";
 
     await user.type(await screen.findByLabelText("Temperature"), "108");
@@ -77,7 +71,7 @@ describe("temperature", () => {
 
   it("lets the notes of an old out-of-range reading be edited", async () => {
     fakeSupabase.addReadings("temperature_readings", userId, [{ temperature: 42.4 }]);
-    const user = await openTab("Temperature");
+    const user = renderApp("/temperature");
     const dialog = await openEdit(user, "108.3 °F");
 
     await user.type(dialog.getByLabelText(/^Notes/), "typo");
@@ -92,7 +86,7 @@ describe("temperature", () => {
 
 describe("weight", () => {
   it("accepts a decimal comma when adding and when editing", async () => {
-    const user = await openTab("Weight");
+    const user = renderApp("/weight");
     await user.type(await screen.findByLabelText("Weight (kg)"), "70,55");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -106,7 +100,7 @@ describe("weight", () => {
 
   it("refuses three decimals when adding and when editing", async () => {
     fakeSupabase.addReadings("weight_readings", userId, [{ weight: 70 }]);
-    const user = await openTab("Weight");
+    const user = renderApp("/weight");
     const message = "Weight must be a number with up to 2 decimals";
 
     await user.type(await screen.findByLabelText("Weight (kg)"), "70.555");
@@ -123,7 +117,7 @@ describe("weight", () => {
 
 describe("notes", () => {
   it("keep up to 240 characters when adding and when editing", async () => {
-    const user = await openTab("Weight");
+    const user = renderApp("/weight");
     await user.type(await screen.findByLabelText("Weight (kg)"), "70");
     await user.click(screen.getByLabelText(/^Notes/));
     await user.paste("a".repeat(241));
@@ -146,7 +140,7 @@ describe("blood pressure", () => {
     fakeSupabase.addReadings("blood_pressure_readings", userId, [
       { systolic_pressure: 120, diastolic_pressure: 75 },
     ]);
-    const user = renderApp("/dashboard");
+    const user = renderApp("/pressure");
     const fill = async (form: Pick<typeof screen, "getByLabelText" | "getByRole">) => {
       await replace(user, form.getByLabelText(/^Systolic/), "120.5");
       await replace(user, form.getByLabelText(/^Diastolic/), "39");

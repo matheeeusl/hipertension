@@ -1,18 +1,28 @@
 import { render } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
-import DashboardPage from "@/app/dashboard/page";
-import MeasurePage from "@/app/measure/page";
-import HomePage from "@/app/page";
-import { GuestReadingsOffer } from "@/components/measure/GuestReadingsOffer";
-import { NavMenu } from "@/components/nav/NavMenu";
+import ComparePage from "@/app/compare/page";
+import OldDashboardPage from "@/app/dashboard/page";
+import OldMeasurePage from "@/app/measure/page";
+import OverviewPage from "@/app/page";
+import PressurePage from "@/app/pressure/page";
+import SettingsPage from "@/app/settings/page";
+import TemperaturePage from "@/app/temperature/page";
+import WeightPage from "@/app/weight/page";
+import { AppFrame } from "@/components/nav/AppFrame";
 import Wrapper from "@/components/wrapper/wrapper";
 import { goTo, usePathname } from "./router";
 
 const pages = {
-  "/": HomePage,
-  "/measure": MeasurePage,
-  "/dashboard": DashboardPage,
+  "/": OverviewPage,
+  "/pressure": PressurePage,
+  "/weight": WeightPage,
+  "/temperature": TemperaturePage,
+  "/compare": ComparePage,
+  "/settings": SettingsPage,
+  "/dashboard": OldDashboardPage,
+  "/measure": OldMeasurePage,
 };
 
 const CurrentPage = () => {
@@ -22,16 +32,25 @@ const CurrentPage = () => {
   return <Page />;
 };
 
-/** Opens the app at an address, like `app/layout.tsx` but without fonts and styles. */
+/** Like `app/layout.tsx`, without fonts and styles. */
+const app = (
+  <Wrapper>
+    <AppFrame>
+      <CurrentPage />
+    </AppFrame>
+    <Toaster />
+  </Wrapper>
+);
+
+/** Opens the app at an address. */
 export const renderApp = (path: keyof typeof pages) => {
   goTo(path);
-  render(
-    <Wrapper>
-      <NavMenu />
-      <GuestReadingsOffer />
-      <CurrentPage />
-      <Toaster />
-    </Wrapper>,
-  );
+  render(app);
   return userEvent.setup();
+};
+
+/** Shows the page as it is published, before any script runs. */
+export const renderPublished = (path: keyof typeof pages) => {
+  goTo(path);
+  document.body.innerHTML = renderToString(app);
 };

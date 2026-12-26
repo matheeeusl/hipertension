@@ -79,7 +79,7 @@ export const WeightHistory = () => {
         <h3 className="text-lg font-semibold">{t.weight.historyTitle}</h3>
         <div className="flex flex-wrap items-center gap-3">
           <FilterButtonGroup options={filterOptions} selected={period} onSelect={(p) => { setPeriod(p); setPage(1); }} />
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted-foreground">
             {processedData.length}{" "}
             {processedData.length !== 1 ? t.weight.readings : t.weight.reading}
           </span>
@@ -88,7 +88,7 @@ export const WeightHistory = () => {
       </div>
 
       {processedData.length === 0 ? (
-        <div className="text-center py-8 text-gray-500">
+        <div className="text-center py-8 text-muted-foreground">
           {data.length === 0 ? t.weight.noReadings : t.weight.noReadingsForPeriod}
         </div>
       ) : (

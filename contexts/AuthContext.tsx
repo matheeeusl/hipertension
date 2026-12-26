@@ -1,87 +1,96 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
 import { User } from "@supabase/supabase-js";
+import { onConnectionTrouble, retryConnection, SIGN_IN_CHECK_LIMIT } from "@/utils/connection";
 import supabase from "@/utils/supabaseClientBrowser";
-import { toast } from "sonner";
 
 interface AuthContextType {
   user: User | null;
-  loading: boolean;
-  connectionError: string | null;
-  signIn: (email: string, password: string) => Promise<User>;
+  /** "unknown" until the check has an answer, which a bad connection can delay for as long as it lasts. */
+  status: "unknown" | "signedIn" | "signedOut";
+  /**
+   * The server can't be reached to check or renew the sign-in. Says nothing about
+   * whether the person is signed in: with an "unknown" status, don't send them to
+   * the sign-in page.
+   */
+  connectionError: boolean;
+  /** Tries to connect again now. An answer that arrives by itself is also used. */
+  retry: () => void;
+  signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
+  /** Rejects if the person is still signed in. */
   signOut: () => Promise<void>;
 }
 
+const notMounted = async () => {
+  throw new Error("AuthProvider not mounted");
+};
+
 const AuthContext = createContext<AuthContextType>({
   user: null,
-  loading: true,
-  connectionError: null,
-  signIn: async () => { throw new Error("AuthProvider not mounted"); },
-  signUp: async () => { throw new Error("AuthProvider not mounted"); },
-  signOut: async () => {},
+  status: "unknown",
+  connectionError: false,
+  retry: () => {},
+  signIn: notMounted,
+  signUp: notMounted,
+  signOut: notMounted,
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [connectionError, setConnectionError] = useState<string | null>(null);
+  /** Undefined until it is known who is signed in, if anyone. */
+  const [user, setUser] = useState<User | null>();
+  const [trouble, setTrouble] = useState(false);
+  const isKnown = user !== undefined;
 
-  useEffect(() => {
-    let settled = false;
-
-    const showConnectionError = (message: string) => {
-      setConnectionError(message);
-      toast.error("Não foi possível conectar ao servidor. Verifique sua conexão.", {
-        duration: Infinity,
-        id: "supabase-connection-error",
-      });
-      setLoading(false);
-    };
-
-    const timeoutId = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        showConnectionError("Tempo limite de conexão excedido.");
-      }
-    }, 8000);
-
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeoutId);
-
-      if (error) {
-        showConnectionError(error.message);
-        return;
-      }
-
-      setUser(session?.user ?? null);
-      setLoading(false);
-    }).catch((err: unknown) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeoutId);
-
-      const message = err instanceof Error ? err.message : "Erro desconhecido";
-      showConnectionError(message);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => {
-      clearTimeout(timeoutId);
-      subscription.unsubscribe();
-    };
+  const check = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      // If something was heard meanwhile, that is newer.
+      setUser((current) => (current === undefined ? (data.session?.user ?? null) : current));
+      setTrouble(false);
+    } catch (error) {
+      console.error("Could not check who is signed in:", error);
+      setTrouble(true);
+    }
   }, []);
 
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      // Without a session, the first event means either signed out or couldn't check.
+      // `check` can tell them apart.
+      if (event === "INITIAL_SESSION" && !session) return;
+      setUser(session?.user ?? null);
+      setTrouble(false);
+    });
+    const stopListening = onConnectionTrouble(() => setTrouble(true));
+    check();
+
+    return () => {
+      subscription.unsubscribe();
+      stopListening();
+    };
+  }, [check]);
+
+  const isWaiting = !isKnown && !trouble;
+  useEffect(() => {
+    if (!isWaiting) return;
+    const limit = setTimeout(() => setTrouble(true), SIGN_IN_CHECK_LIMIT);
+    return () => clearTimeout(limit);
+  }, [isWaiting]);
+
+  const retry = useCallback(() => {
+    setTrouble(false);
+    retryConnection();
+    check();
+  }, [check]);
+
   const signIn = async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    return data.user;
   };
 
   const signUp = async (email: string, password: string) => {
@@ -96,11 +105,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, connectionError, signIn, signUp, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user: user ?? null,
+        status: !isKnown ? "unknown" : user ? "signedIn" : "signedOut",
+        // Nothing needs the server while signed out.
+        connectionError: trouble && user !== null,
+        retry,
+        signIn,
+        signUp,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

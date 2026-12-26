@@ -33,6 +33,7 @@ const signIn = async (user: User, account: { email: string; password: string }) 
 };
 
 const signOut = async (user: User) => {
+  act(() => goTo("/settings"));
   await user.click(await screen.findByRole("button", { name: "Sign Out" }));
   await screen.findByLabelText("Email");
 };
@@ -62,7 +63,7 @@ describe("guest readings after signing in", () => {
   it("move only once the person confirms, with their time and notes", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-04T08:15:00Z") });
     const account = fakeSupabase.addAccount("me@example.com");
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await record(user, 131, 82, "after coffee");
     vi.setSystemTime(new Date("2026-03-04T19:40:00Z"));
 
@@ -74,8 +75,9 @@ describe("guest readings after signing in", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Add" }));
 
-    expect(await screen.findByRole("cell", { name: "131" })).toBeVisible();
     await offerIsGone();
+    act(() => goTo("/pressure"));
+    expect(await screen.findByRole("cell", { name: "131" })).toBeVisible();
     const [moved, ...others] = fakeSupabase.readings(TABLE);
     expect(others).toEqual([]);
     expect(moved).toMatchObject({
@@ -89,7 +91,7 @@ describe("guest readings after signing in", () => {
 
   it("stay in the tab when the person says not now, and can still be added later", async () => {
     const account = fakeSupabase.addAccount();
-    let user = renderApp("/measure");
+    let user = renderApp("/pressure");
     await recordThree(user);
     await signIn(user, account);
 
@@ -99,7 +101,7 @@ describe("guest readings after signing in", () => {
     await offerIsGone();
 
     // Loading the page again doesn't repeat the question, but the readings can still be reached.
-    user = reload("/dashboard");
+    user = reload("/");
     expect(await screen.findByText("3 readings are only in this tab.")).toBeVisible();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(fakeSupabase.readings(TABLE)).toEqual([]);
@@ -113,7 +115,7 @@ describe("guest readings after signing in", () => {
 
   it("are still listed for a guest after declining and signing out, and offered at the next sign-in", async () => {
     const account = fakeSupabase.addAccount();
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await record(user, 131, 82);
     await signIn(user, account);
     await offer("Add 1 reading to your account?");
@@ -121,7 +123,7 @@ describe("guest readings after signing in", () => {
     await offerIsGone();
     await signOut(user);
 
-    act(() => goTo("/measure"));
+    act(() => goTo("/pressure"));
     expect(await screen.findByRole("cell", { name: "131" })).toBeVisible();
 
     await signIn(user, account);
@@ -129,7 +131,7 @@ describe("guest readings after signing in", () => {
   });
 
   it("are offered at the first sign-in after creating an account", async () => {
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await record(user, 131, 82);
     act(() => goTo("/"));
     await user.click(await screen.findByRole("button", { name: /Sign up/ }));
@@ -145,11 +147,11 @@ describe("guest readings after signing in", () => {
     expect(await offer("Add 1 reading to your account?")).toBeVisible();
   });
 
-  it.each(["/", "/measure", "/dashboard"] as const)(
+  it.each(["/", "/pressure", "/settings"] as const)(
     "are offered when the page opens at %s already signed in",
     async (path) => {
       const account = fakeSupabase.addAccount();
-      await record(renderApp("/measure"), 131, 82);
+      await record(renderApp("/pressure"), 131, 82);
       cleanup();
       fakeSupabase.switchTo(account);
 
@@ -162,16 +164,16 @@ describe("guest readings after signing in", () => {
 
   it("are not mentioned when the tab holds none", async () => {
     fakeSupabase.signedIn();
-    renderApp("/dashboard");
+    renderApp("/");
 
-    await screen.findByRole("button", { name: "Sign Out" });
+    await screen.findByRole("heading", { name: "Overview" });
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.queryByText(/in this tab/)).not.toBeInTheDocument();
   });
 
   it("that fail stay in the tab and can be retried without duplicates", async () => {
     const account = fakeSupabase.addAccount();
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await recordThree(user);
     await signIn(user, account);
     fakeSupabase.failNext(TABLE, "insert");
@@ -192,14 +194,14 @@ describe("guest readings after signing in", () => {
 
   it("that fail are offered again after a page reload", async () => {
     const account = fakeSupabase.addAccount();
-    let user = renderApp("/measure");
+    let user = renderApp("/pressure");
     await recordThree(user);
     await signIn(user, account);
     fakeSupabase.failNext(TABLE, "insert");
     await user.click(within(await offer(/^Add 3/)).getByRole("button", { name: "Add" }));
     await offer("Some readings weren't added");
 
-    user = reload("/dashboard");
+    user = reload("/");
     await user.click(
       within(await offer("Add 1 reading to your account?")).getByRole("button", { name: "Add" }),
     );
@@ -209,7 +211,7 @@ describe("guest readings after signing in", () => {
 
   it("saved without the app hearing back are recognised, keeping later edits", async () => {
     const account = fakeSupabase.addAccount();
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await record(user, 131, 82, "original");
     await signIn(user, account);
     fakeSupabase.loseNextResponse(TABLE, "insert");
@@ -225,14 +227,14 @@ describe("guest readings after signing in", () => {
     await offerIsGone();
     expect(fakeSupabase.readings(TABLE)).toMatchObject([{ systolic_pressure: 131, notes: "edited" }]);
     await signOut(user);
-    act(() => goTo("/measure"));
+    act(() => goTo("/pressure"));
     await screen.findByLabelText("Systolic Pressure (Upper)");
     expect(screen.queryByRole("cell", { name: "131" })).not.toBeInTheDocument();
   });
 
   it("stay in the tab when a retry can't check whether they were saved", async () => {
     const account = fakeSupabase.addAccount();
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await record(user, 131, 82);
     await signIn(user, account);
     fakeSupabase.loseNextResponse(TABLE, "insert");
@@ -249,7 +251,7 @@ describe("guest readings after signing in", () => {
   it("are never added to an account the person didn't confirm", async () => {
     const mine = fakeSupabase.addAccount("me@example.com");
     const other = fakeSupabase.addAccount("other@example.com");
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await recordThree(user);
     await signIn(user, mine);
     fakeSupabase.failNext(TABLE, "insert");
@@ -267,7 +269,7 @@ describe("guest readings after signing in", () => {
   it("already in another account are neither copied nor retried", async () => {
     const mine = fakeSupabase.addAccount("me@example.com");
     const other = fakeSupabase.addAccount("other@example.com");
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await record(user, 131, 82);
     await signIn(user, mine);
     fakeSupabase.loseNextResponse(TABLE, "insert");
@@ -289,7 +291,7 @@ describe("guest readings after signing in", () => {
   it("can be recorded and added where the browser has no crypto.randomUUID", async () => {
     const account = fakeSupabase.addAccount();
     Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true });
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await record(user, 131, 82);
     Reflect.deleteProperty(crypto, "randomUUID");
     expect(crypto.randomUUID).toBeTypeOf("function");
@@ -302,11 +304,11 @@ describe("guest readings after signing in", () => {
 
   it("are offered in Portuguese", async () => {
     const account = fakeSupabase.addAccount();
-    await record(renderApp("/measure"), 131, 82);
+    await record(renderApp("/pressure"), 131, 82);
     cleanup();
     localStorage.setItem("locale", "pt-BR");
     fakeSupabase.switchTo(account);
-    renderApp("/dashboard");
+    renderApp("/");
 
     expect(await offer("Adicionar 1 medição à sua conta?")).toBeVisible();
   });

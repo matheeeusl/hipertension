@@ -12,7 +12,7 @@ export const ThemeSwitch = () => {
 
   if (!mounted) {
     return (
-      <button disabled className="p-1 rounded text-gray-500">
+      <button disabled className="p-1 rounded text-muted-foreground">
         <Moon size={16} />
       </button>
     );
@@ -22,7 +22,7 @@ export const ThemeSwitch = () => {
     <button
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className="p-1 rounded transition-colors text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+      className="p-1 rounded transition-colors text-muted-foreground hover:text-foreground"
     >
       {resolvedTheme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
     </button>

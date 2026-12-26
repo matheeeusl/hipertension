@@ -1,11 +1,29 @@
 import { Translations } from "./en";
 
 export const ptBR: Translations = {
+  appName: "Health Tracker",
+  copyright: "© 2026 Matheus Laureano. Todos os direitos reservados.",
+  measurementTypes: {
+    bloodPressure: "Pressão arterial",
+    weight: "Peso",
+    temperature: "Temperatura",
+  },
+  pageState: {
+    loading: "Carregando...",
+    connectionError: "Não foi possível conectar",
+    connectionHint: "Verifique sua conexão. Nada do que você salvou foi perdido.",
+    tryAgain: "Tentar novamente",
+  },
+  settings: {
+    language: "Idioma",
+    theme: "Tema",
+    signOutError: "Não foi possível sair. Verifique sua conexão e tente novamente.",
+  },
   auth: {
     signIn: "Entrar",
     createAccount: "Criar Conta",
     welcomeBack: "Bem-vindo de volta",
-    startTracking: "Comece a monitorar sua pressão arterial",
+    startTracking: "Comece a acompanhar suas medições",
     email: "E-mail",
     password: "Senha",
     emailPlaceholder: "voce@exemplo.com",
@@ -17,6 +35,14 @@ export const ptBR: Translations = {
     accountCreated: "Conta criada! Verifique seu e-mail para confirmar.",
     emailInvalid: "Informe um endereço de e-mail válido",
     passwordMin: "A senha deve ter pelo menos 6 caracteres",
+    problems: {
+      connection: "Não foi possível conectar. Verifique sua conexão e tente novamente.",
+      credentials: "E-mail ou senha incorretos.",
+      notConfirmed: "Confirme seu e-mail primeiro, pelo link que enviamos.",
+      emailTaken: "Já existe uma conta com este e-mail.",
+      tooManyAttempts: "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+      other: "Algo deu errado. Tente novamente em instantes.",
+    },
   },
   measure: {
     title: "Aferir Pressão Arterial",
@@ -226,9 +252,13 @@ export const ptBR: Translations = {
     },
   },
   nav: {
+    label: "Páginas",
+    overview: "Visão geral",
+    pressure: "Pressão",
     weight: "Peso",
-    temperature: "Temperatura",
-    dashboard: "Painel",
+    temperature: "Temp.",
+    compare: "Comparar",
+    settings: "Configurações",
     signOut: "Sair",
   },
   export: {

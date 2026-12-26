@@ -1,9 +1,27 @@
 export const en = {
+  appName: "Health Tracker",
+  copyright: "© 2026 Matheus Laureano. All rights reserved.",
+  measurementTypes: {
+    bloodPressure: "Blood pressure",
+    weight: "Weight",
+    temperature: "Temperature",
+  },
+  pageState: {
+    loading: "Loading...",
+    connectionError: "Couldn't connect",
+    connectionHint: "Check your connection. Nothing you saved is lost.",
+    tryAgain: "Try again",
+  },
+  settings: {
+    language: "Language",
+    theme: "Theme",
+    signOutError: "Couldn't sign out. Check your connection and try again.",
+  },
   auth: {
     signIn: "Sign In",
     createAccount: "Create Account",
     welcomeBack: "Welcome back",
-    startTracking: "Start tracking your blood pressure",
+    startTracking: "Start tracking your readings",
     email: "Email",
     password: "Password",
     emailPlaceholder: "you@example.com",
@@ -16,6 +34,14 @@ export const en = {
       "Account created! Check your email to confirm your account.",
     emailInvalid: "Enter a valid email address",
     passwordMin: "Password must be at least 6 characters",
+    problems: {
+      connection: "Couldn't connect. Check your connection and try again.",
+      credentials: "Wrong email or password.",
+      notConfirmed: "Confirm your email first, using the link we sent you.",
+      emailTaken: "There is already an account with this email.",
+      tooManyAttempts: "Too many attempts. Wait a few minutes and try again.",
+      other: "Something went wrong. Try again in a moment.",
+    },
   },
   measure: {
     title: "Record Blood Pressure",
@@ -224,9 +250,13 @@ export const en = {
     },
   },
   nav: {
+    label: "Pages",
+    overview: "Overview",
+    pressure: "Pressure",
     weight: "Weight",
-    temperature: "Temperature",
-    dashboard: "Dashboard",
+    temperature: "Temp",
+    compare: "Compare",
+    settings: "Settings",
     signOut: "Sign Out",
   },
   export: {

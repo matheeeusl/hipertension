@@ -7,7 +7,6 @@ import { renderApp } from "./support/renderApp";
 
 const words = {
   en: {
-    temperature: "Temperature",
     shown: "99.1 °F",
     systolic: /^Systolic/,
     diastolic: /^Diastolic/,
@@ -19,7 +18,6 @@ const words = {
     lowCategories: /Low and Low \(Severe\) categories are the app's own/,
   },
   "pt-BR": {
-    temperature: "Temperatura",
     shown: "37.3 °C",
     systolic: /^Pressão Sistólica/,
     diastolic: /^Pressão Diastólica/,
@@ -43,7 +41,7 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
     fakeSupabase.addReadings("blood_pressure_readings", fakeSupabase.signedIn().id, [
       { systolic_pressure: 150, diastolic_pressure: 45 },
     ]);
-    const user = renderApp("/dashboard");
+    const user = renderApp("/pressure");
 
     const cell = await screen.findByRole("cell", { name: t.stage2 });
     expect(screen.getByText(t.lowCategories)).toBeVisible();
@@ -60,8 +58,7 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
     fakeSupabase.addReadings("temperature_readings", fakeSupabase.signedIn().id, [
       { temperature: 37.28 },
     ]);
-    const user = renderApp("/dashboard");
-    await user.click(await screen.findByRole("button", { name: t.temperature }));
+    const user = renderApp("/temperature");
 
     const cell = await screen.findByRole("cell", { name: t.lowGradeFever });
     expect(screen.getByRole("cell", { name: t.shown })).toBeVisible();
@@ -74,7 +71,7 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
 
   it("150/45 is Stage 2 for a guest, beside the note on the low categories", async () => {
     localStorage.setItem("locale", locale);
-    const user = renderApp("/measure");
+    const user = renderApp("/pressure");
     await user.type(await screen.findByLabelText(t.systolic), "150");
     await user.type(screen.getByLabelText(t.diastolic), "45");
     await user.click(screen.getByRole("button", { name: t.save }));

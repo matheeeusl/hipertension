@@ -1,5 +1,9 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { TypePage } from "@/components/shared/TypePage";
+import { WeightForm } from "@/components/weight/WeightForm";
+import { WeightHistory } from "@/components/weight/WeightHistory";
 
 export default function WeightPage() {
-  redirect("/dashboard");
+  return <TypePage type="weight" form={<WeightForm />} history={<WeightHistory />} />;
 }
