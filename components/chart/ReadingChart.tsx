@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import { useToday } from "@/hooks/useToday";
@@ -15,7 +15,17 @@ import {
   type ChartSeries,
 } from "@/utils/chartSeries";
 import { formatMoment } from "@/utils/formatDate";
-import { ChartDrawing, Dot, screenColors } from "./ChartDrawing";
+import { ChartDrawing, Mark, screenColors } from "./ChartDrawing";
+
+/** Charts that are pointed at together, each at its reading nearest to the same time. */
+interface LinkedCharts {
+  /** What is around all of them. The values stay while a touch or the keyboard moves inside it. */
+  area: RefObject<HTMLElement | null>;
+  pointedAt: number | undefined;
+  onPoint: (time: number | undefined) => void;
+  /** What the other charts show, to say it to screen readers too. */
+  others: ChartSeries[];
+}
 
 interface Props {
   /** What the chart shows, for screen readers. */
@@ -23,9 +33,10 @@ interface Props {
   series: ChartSeries[];
   dates: ChartDates;
   height?: number;
-  /** The time pointed at, if other charts follow it. Without `onPoint`, the chart keeps it itself. */
-  pointedAt?: number;
-  onPoint?: (time: number | undefined) => void;
+  /** False when a chart below has the same dates and shows them. */
+  dateLabels?: boolean;
+  /** The page then shows the values, where they don't cover the other charts. Must have its own state. */
+  linked?: LinkedCharts;
 }
 
 /**
@@ -33,41 +44,42 @@ interface Props {
  * keyboard and screen readers use a slider over the times with a reading, which
  * says the date and values at each one.
  */
-export const ReadingChart = ({ label, series, dates, height = 220, pointedAt, onPoint }: Props) => {
+export const ReadingChart = ({ label, series, dates, height = 220, dateLabels = true, linked }: Props) => {
   const { locale } = useLocale();
   const { unit } = useTemperatureUnit();
   const today = useToday();
   const [box, width] = useWidth();
   /** Where a touch started, until it turns out to go sideways. */
   const touchStart = useRef<{ x: number; y: number }>(undefined);
-  const slider = useRef<HTMLInputElement>(null);
   const [own, setOwn] = useState<number>();
-  const point = onPoint ?? setOwn;
+  const point = linked?.onPoint ?? setOwn;
+  const area = linked?.area ?? box;
 
   const times = useMemo(() => chartTimes(series), [series]);
-  const asked = onPoint ? pointedAt : own;
+  const asked = linked ? linked.pointedAt : own;
   // What was pointed at may be gone after a change of period.
   const time = asked === undefined || times.length === 0 ? undefined : nearest(times, asked);
 
   const { from, to } = dates;
   const layout = useMemo(
-    () => chartLayout(series, { from, to, width, height, locale, unit }),
-    [series, from, to, width, height, locale, unit],
+    () => chartLayout(series, { from, to, width, height, locale, unit, dateLabels }),
+    [series, from, to, width, height, locale, unit, dateLabels],
   );
   // Thousands of readings are drawn once, not on every move of the pointer.
   const drawing = useMemo(() => <ChartDrawing layout={layout} />, [layout]);
 
-  const readout = (at: number) => {
-    const near = series.flatMap((one) => pointsNear(one, at).map((reading) => ({ series: one, reading })));
+  const readout = (all: ChartSeries[], at: number) => {
+    const near = all.flatMap((one) => pointsNear(one, at).map((reading) => ({ series: one, reading })));
     return [...new Set(near.map(({ reading }) => reading.time))].map((moment) => ({
       moment,
       date: formatMoment(moment, today, locale),
       readings: near.filter(({ reading }) => reading.time === moment),
     }));
   };
-  const nameOf = (one: ChartSeries) => (series.length > 1 ? `${one.name} ` : "");
-  const shown = time === undefined ? [] : readout(time);
-  const spoken = readout(time ?? times[times.length - 1])
+  const everything = linked ? [...series, ...linked.others] : series;
+  const nameOf = (one: ChartSeries) => (everything.length > 1 ? `${one.name} ` : "");
+  const shown = time === undefined ? [] : readout(series, time);
+  const spoken = readout(everything, time ?? times[times.length - 1])
     .map(({ date, readings }) => {
       const values = readings.map((r) => nameOf(r.series) + r.reading.text).join(", ");
       return `${date}: ${values}`;
@@ -79,11 +91,11 @@ export const ReadingChart = ({ label, series, dates, height = 220, pointedAt, on
     if (!isPointed) return;
     // A touch leaves the values on screen until the next one elsewhere.
     const clear = (event: Event) => {
-      if (!box.current?.contains(event.target as Node)) point(undefined);
+      if (!area.current?.contains(event.target as Node)) point(undefined);
     };
     document.addEventListener("pointerdown", clear);
     return () => document.removeEventListener("pointerdown", clear);
-  }, [isPointed, box, point]);
+  }, [isPointed, area, point]);
 
   const pointAt = (event: { clientX: number; clientY: number }) => {
     const { left, top } = box.current!.getBoundingClientRect();
@@ -100,7 +112,7 @@ export const ReadingChart = ({ label, series, dates, height = 220, pointedAt, on
     pointAt(event);
   };
   const leave = (event: PointerEvent) => {
-    const isFocused = document.activeElement === slider.current;
+    const isFocused = area.current?.querySelector("input[type=range]:focus");
     if (event.pointerType !== "touch" && !isFocused) point(undefined);
   };
 
@@ -131,7 +143,7 @@ export const ReadingChart = ({ label, series, dates, height = 220, pointedAt, on
           )}
         </svg>
       )}
-      {time !== undefined && (
+      {time !== undefined && !linked && (
         <div
           aria-hidden
           className="pointer-events-none absolute top-0 z-10 max-w-[70%] space-y-1 rounded-md border border-input bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
@@ -152,7 +164,6 @@ export const ReadingChart = ({ label, series, dates, height = 220, pointedAt, on
       )}
       {times.length > 0 && (
         <input
-          ref={slider}
           type="range"
           aria-label={label}
           aria-valuetext={spoken}
@@ -161,7 +172,9 @@ export const ReadingChart = ({ label, series, dates, height = 220, pointedAt, on
           value={time === undefined ? times.length - 1 : times.indexOf(time)}
           onChange={(event) => point(times[Number(event.target.value)])}
           onFocus={() => time === undefined && point(times[times.length - 1])}
-          onBlur={() => point(undefined)}
+          onBlur={(event) => {
+            if (!area.current?.contains(event.relatedTarget)) point(undefined);
+          }}
           onKeyDown={(event) => event.key === "Escape" && point(undefined)}
           className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
         />
@@ -180,28 +193,27 @@ const PointedDots = ({
   reading: ChartPoint;
 }) =>
   series.lines.map(({ field }, line) => (
-    <Dot
+    <Mark
       key={field}
       x={layout.x(reading.time)}
       y={layout.y(series, reading.values[line])}
-      hollow={line > 0}
-      color={screenColors.lines[field]}
-      surface={screenColors.surface}
+      field={field}
+      colors={screenColors}
       size={5}
     />
   ));
 
 /** Which line is which. Needed as soon as there is more than one. */
 export const ChartLegend = ({ series }: { series: ChartSeries[] }) => {
-  const lines = series.flatMap((one) => one.lines.map((line, i) => ({ ...line, hollow: i > 0 })));
+  const lines = series.flatMap((one) => one.lines);
   if (lines.length < 2) return null;
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      {lines.map(({ field, name, hollow }) => (
+      {lines.map(({ field, name }) => (
         <li key={field} className="flex items-center gap-1.5">
           <svg width={22} height={12} aria-hidden>
             <line x1={1} x2={21} y1={6} y2={6} stroke={screenColors.lines[field]} strokeWidth={2} />
-            <Dot x={11} y={6} hollow={hollow} color={screenColors.lines[field]} surface={screenColors.surface} />
+            <Mark x={11} y={6} field={field} colors={screenColors} />
           </svg>
           {name}
         </li>

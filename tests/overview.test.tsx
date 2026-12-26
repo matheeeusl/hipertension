@@ -123,13 +123,14 @@ describe("the 30-day trend", () => {
     temperature(36.6, daysAgo(10));
     temperature(36.7, daysAgo(0));
     renderApp("/");
-    const firstDot = async (name: string) =>
+    const lineStart = async (name: string) =>
       document
         .getElementById((await card(name)).getAttribute("aria-describedby")!)!
-        .parentElement!.querySelector("circle")!
-        .getAttribute("cx");
+        .parentElement!.querySelector("path")!
+        .getAttribute("d")!
+        .split(" ")[0];
     await screen.findByText(/^2 readings.*first 71/);
-    await waitFor(async () => expect(await firstDot("Temperature")).toBe(await firstDot("Weight")));
+    await waitFor(async () => expect(await lineStart("Temperature")).toBe(await lineStart("Weight")));
   });
 });
 

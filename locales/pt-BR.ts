@@ -141,6 +141,20 @@ export const ptBR: Translations = {
   chart: {
     gapNote: "As linhas pontilhadas passam por dias sem medições.",
   },
+  compare: {
+    view: "Visualização",
+    stacked: "Empilhado",
+    overlaid: "Sobreposto",
+    types: "Tipos de medição",
+    noReadingsYet: "sem medições ainda",
+    noneChosen: "Escolha pelo menos um tipo para mostrar.",
+    noneInPeriod: "Os tipos escolhidos não têm medições neste período.",
+    empty: "Nenhuma medição ainda",
+    emptyHint: "Adicione medições de dois tipos ou mais para compará-los aqui.",
+    ownScales:
+      "Cada tipo tem sua própria escala. Compare quando as linhas sobem e descem, não a altura delas nem onde se cruzam.",
+    sharedScale: "A sistólica e a diastólica usam a mesma.",
+  },
   graph: {
     title: "Monitoramento",
     filters: {
