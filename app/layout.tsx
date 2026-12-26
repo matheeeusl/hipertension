@@ -5,6 +5,7 @@ import { Metadata } from "next";
 import Wrapper from "@/components/wrapper/wrapper";
 import { AppFrame } from "@/components/nav/AppFrame";
 import { Toaster } from "sonner";
+import { beforeFirstPaint } from "@/utils/startingLocale";
 
 const font = Bricolage_Grotesque({ subsets: ["latin"] });
 
@@ -20,6 +21,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: beforeFirstPaint }} />
+      </head>
       <body className={`${font.className} antialiased`}>
         <Wrapper>
           <AppFrame>{children}</AppFrame>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Temperature } from "@/interfaces/Temperature";
 import { useAccountReadings } from "@/api/accountReadings";
 import { usePagination } from "@/hooks/usePagination";
 import { toast } from "sonner";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { FilterButtonGroup } from "@/components/shared/FilterButtonGroup";
@@ -16,8 +17,7 @@ import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import { ExportMenu } from "@/components/shared/ExportMenu";
 import { TemperatureTableRow } from "./TemperatureTableRow";
 import { FilterPeriod, getPeriodCutoff } from "@/utils/periodFilter";
-
-type TempUnit = "C" | "F";
+import { unitLabel } from "@/utils/measurementTypes";
 
 const PAGE_SIZE = 5;
 
@@ -26,14 +26,12 @@ type SortDirection = "asc" | "desc";
 
 export const TemperatureHistory = () => {
   const { readings: data, isLoading, failed, remove } = useAccountReadings("temperature");
-  const { t, locale } = useLocale();
-  const [unit, setUnit] = useState<TempUnit>(locale === "en" ? "F" : "C");
+  const { t } = useLocale();
+  const { unit } = useTemperatureUnit();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [period, setPeriod] = useState<FilterPeriod>("all");
-
-  useEffect(() => { setUnit(locale === "en" ? "F" : "C"); }, [locale]);
 
   const filterOptions = useMemo(
     () => (Object.entries(t.graph.filters) as [FilterPeriod, string][]).map(([value, label]) => ({ value, label })),
@@ -63,8 +61,6 @@ export const TemperatureHistory = () => {
 
   const { page, totalPages, pageItems, setPage } = usePagination(processedData, PAGE_SIZE);
 
-  const unitLabel = unit === "C" ? t.temperature.unitCelsius : t.temperature.unitFahrenheit;
-
   const handleDeleteConfirm = async () => {
     if (!pendingDeleteId) return;
     try {
@@ -86,29 +82,7 @@ export const TemperatureHistory = () => {
         <h3 className="text-lg font-semibold">{t.temperature.historyTitle}</h3>
         <div className="flex flex-wrap items-center gap-3">
           <FilterButtonGroup options={filterOptions} selected={period} onSelect={(p) => { setPeriod(p); setPage(1); }} />
-          <ExportMenu type="temperature" readings={processedData} period={period} unit={unit} />
-          <div className="flex border rounded-md overflow-hidden">
-            <button
-              onClick={() => setUnit("C")}
-              className={`px-2 py-1 text-xs font-medium transition-colors ${
-                unit === "C"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground"
-              }`}
-            >
-              °C
-            </button>
-            <button
-              onClick={() => setUnit("F")}
-              className={`px-2 py-1 text-xs font-medium transition-colors ${
-                unit === "F"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground"
-              }`}
-            >
-              °F
-            </button>
-          </div>
+          <ExportMenu type="temperature" readings={processedData} period={period} />
           <span className="text-sm text-muted-foreground">
             {processedData.length}{" "}
             {processedData.length !== 1 ? t.temperature.readings : t.temperature.reading}
@@ -126,7 +100,7 @@ export const TemperatureHistory = () => {
             <TableRow>
               <SortableHead
                 column="temperature"
-                label={`${t.temperature.columns.temperature} (${unitLabel})`}
+                label={`${t.temperature.columns.temperature} (${unitLabel("temperature", unit)})`}
                 sortColumn={sortColumn}
                 sortDirection={sortDirection}
                 onSort={handleSort}
@@ -142,7 +116,6 @@ export const TemperatureHistory = () => {
               <TemperatureTableRow
                 key={reading.id}
                 reading={reading}
-                unit={unit}
                 onDelete={setPendingDeleteId}
               />
             ))}

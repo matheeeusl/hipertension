@@ -18,6 +18,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import { formatDate } from "@/utils/formatDate";
 import { categoryColors } from "@/utils/categoryColors";
 import {
@@ -26,7 +27,6 @@ import {
   temperatureCategory,
   toFieldText,
   unitLabel,
-  type TemperatureUnit,
 } from "@/utils/measurementTypes";
 import { notesSchema, valueSchema } from "@/utils/readingSchema";
 import { useAccountReadings } from "@/api/accountReadings";
@@ -40,14 +40,14 @@ type EditFormData = {
 
 interface Props {
   reading: Temperature;
-  unit: TemperatureUnit;
   onDelete: (id: string) => void;
 }
 
-export const TemperatureTableRow = ({ reading, unit, onDelete }: Props) => {
+export const TemperatureTableRow = ({ reading, onDelete }: Props) => {
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { t, locale } = useLocale();
+  const { unit } = useTemperatureUnit();
   const { edit, isSaving } = useAccountReadings("temperature");
 
   const category = temperatureCategory(reading.temperature);

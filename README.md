@@ -30,7 +30,7 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 - Toast notifications for all operations
 - Guest mode: BP readings stored in session storage, no database required
 - After signing in, guest readings are added to the account only if the person confirms; any that fail can be retried without duplicates
-- Dark mode and language (EN / PT-BR) switchers with locale-aware date formatting
+- Settings for language (EN / PT-BR), theme (device, light or dark) and temperature unit (°C / °F), remembered on the device. A first visit uses the browser's language, the device's theme and °C
 - Dynamic page titles per route
 - The published pages contain the frame and placeholders; a bad connection shows a message and "Try again"
 
@@ -43,7 +43,7 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 | `/weight`       | Authenticated | Weight                                                           |
 | `/temperature`  | Authenticated | Temperature                                                      |
 | `/compare`      | Authenticated | All measurement types in one chart                               |
-| `/settings`     | Public        | Language, theme and sign out                                     |
+| `/settings`     | Public        | Language, theme, temperature unit and sign out                   |
 | `/dashboard`    | Public        | Old address, leads to `/`                                        |
 | `/measure`      | Public        | Old address, leads to `/pressure`                                |
 
@@ -178,7 +178,7 @@ They open the app's screens with `renderApp` and use them as a person would. Sup
 - keep signing in waiting (`holdSignIn`)
 - change account from outside the screen (`switchTo`) or edit a reading as if on another device (`edit`)
 
-`tests/connection.test.tsx` uses the real Supabase client with a stand-in for the network instead, because the client's own retries are part of what it checks. `renderPublished` shows a page as it is before any script runs.
+`tests/connection.test.tsx` uses the real Supabase client with a stand-in for the network instead, because the client's own retries are part of what it checks. `renderPublished` shows a page as it is before any script runs, and `hydratePublished` lets the app take that page over.
 
 Check what a person can see or what was saved, not component internals.
 
@@ -220,16 +220,21 @@ components/
   graph/                # Combined multi-series chart (Graph, MultiSeriesLineChart, ChartToggleButtons)
   history/              # BP history table with sort and period filter
   measure/              # BP measure form + local readings list
-  nav/                  # AppFrame (name, tabs, Settings), ThemeSwitch, LocaleSwitch
-  shared/               # Reusable primitives (PageState: loading, connection error or content; LoadingSpinner, ErrorAlert, SortableHead,
+  nav/                  # AppFrame (name, tabs, Settings)
+  shared/               # Reusable primitives (ChoiceGroup: one answer out of a few, LanguageChoice, PageState: loading, connection error or content; LoadingSpinner, ErrorAlert, SortableHead,
   |                     #   HistoryPagination, DeleteConfirmDialog, ReadingTableRow, ReadingDialog, …)
   temperature/          # TemperatureForm, TemperatureHistory, TemperatureTableRow
   ui/                   # UI primitives (shadcn/ui)
   weight/               # WeightForm, WeightHistory, WeightTableRow
   wrapper/              # Redux Provider wrapper
+contexts/
+  AuthContext.tsx             # Who is signed in
+  LocaleContext.tsx           # Chosen language and its words
+  TemperatureUnitContext.tsx  # Chosen temperature unit
 hooks/
   useAuth.ts            # Supabase Auth state
   useGuestReadings.ts   # Guest readings: tab storage and the move to an account
+  useRememberedChoice.ts  # A setting kept on the device
   usePagination.ts      # Splits a history into pages
 interfaces/             # TypeScript interfaces (Reading, BloodPressure, Weight, Temperature)
 locales/                # EN and PT-BR translation strings
@@ -243,6 +248,7 @@ utils/
   chart.ts                  # BP data transformation
   measurementsChart.ts      # Weight & temperature data transformation
   measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories
+  startingLocale.ts         # First-visit language, also used before the first paint
   readingSchema.ts          # Form checks and messages for values and notes
   formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
   periodFilter.ts           # Cutoff date of each history period

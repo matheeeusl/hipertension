@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useEffect, useCallback, useState } from "react";
+import { useMemo, useEffect, useCallback } from "react";
 import { useForm, SubmitHandler, Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -12,7 +12,8 @@ import { useAccountReadings } from "@/api/accountReadings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/contexts/LocaleContext";
-import { NOTES_MAX_LENGTH, toStoredValue, type TemperatureUnit } from "@/utils/measurementTypes";
+import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
+import { NOTES_MAX_LENGTH, toStoredValue, unitLabel } from "@/utils/measurementTypes";
 import { notesSchema, valueSchema } from "@/utils/readingSchema";
 
 type TemperatureFormData = {
@@ -27,13 +28,9 @@ const toLocalDatetimeValue = (date: Date) => {
 };
 
 export const TemperatureForm = () => {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const { add, isSaving } = useAccountReadings("temperature");
-  const [unit, setUnit] = useState<TemperatureUnit>(locale === "en" ? "F" : "C");
-
-  useEffect(() => {
-    setUnit(locale === "en" ? "F" : "C");
-  }, [locale]);
+  const { unit } = useTemperatureUnit();
 
   const TemperatureSchema = useMemo(
     () =>
@@ -86,46 +83,20 @@ export const TemperatureForm = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap gap-4">
               <div>
-                <Label htmlFor="temperature">{t.temperature.temperatureLabel}</Label>
-                <div className="flex gap-2 items-start">
-                  <div>
-                    <Input
-                      type="text"
-                      inputMode="decimal"
-                      id="temperature"
-                      placeholder={unit === "C" ? "37.0" : "98.6"}
-                      className={cn("w-28", errors.temperature && "border-destructive")}
-                      {...register("temperature")}
-                    />
-                    {errors.temperature && (
-                      <p className="text-destructive text-xs mt-1">{errors.temperature.message}</p>
-                    )}
-                  </div>
-                  <div className="flex border rounded-md overflow-hidden h-10">
-                    <button
-                      type="button"
-                      onClick={() => setUnit("C")}
-                      className={`px-3 text-sm font-medium transition-colors ${
-                        unit === "C"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {t.temperature.unitCelsius}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setUnit("F")}
-                      className={`px-3 text-sm font-medium transition-colors ${
-                        unit === "F"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {t.temperature.unitFahrenheit}
-                    </button>
-                  </div>
-                </div>
+                <Label htmlFor="temperature">
+                  {t.temperature.temperatureLabel} ({unitLabel("temperature", unit)})
+                </Label>
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  id="temperature"
+                  placeholder={unit === "C" ? "37.0" : "98.6"}
+                  className={cn("w-28", errors.temperature && "border-destructive")}
+                  {...register("temperature")}
+                />
+                {errors.temperature && (
+                  <p className="text-destructive text-xs mt-1">{errors.temperature.message}</p>
+                )}
               </div>
               <div className="flex-1 min-w-48">
                 <Label htmlFor="recordedAt">{t.temperature.recordedAtLabel}</Label>

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/contexts/LocaleContext";
-import { LocaleSwitch } from "@/components/nav/LocaleSwitch";
+import { LanguageChoice } from "@/components/shared/LanguageChoice";
 import type { Translations } from "@/locales/en";
 
 type Problem = keyof Translations["auth"]["problems"];
@@ -80,11 +80,11 @@ export const LoginForm = () => {
     <div className="flex justify-center py-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-xl font-semibold">
               {isSignUp ? t.auth.createAccount : t.auth.signIn}
             </h1>
-            <LocaleSwitch />
+            <LanguageChoice />
           </div>
           <p className="text-sm text-muted-foreground">
             {isSignUp ? t.auth.startTracking : t.auth.welcomeBack}

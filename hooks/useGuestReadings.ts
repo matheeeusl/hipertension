@@ -25,9 +25,19 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+/** Nothing is stored when the browser blocks storage. This runs on every page, so it must not throw. */
+const read = (key: string) => {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+/** Throws if the value can't be stored, so that a reading is never said to be saved when it isn't. */
 const write = (key: string, value: string | null) => {
-  if (value === null) sessionStorage.removeItem(key);
-  else sessionStorage.setItem(key, value);
+  if (value !== null) sessionStorage.setItem(key, value);
+  else if (read(key) !== null) sessionStorage.removeItem(key);
   listeners.forEach((listener) => listener());
 };
 
@@ -35,7 +45,7 @@ let parsed: { text: string; readings: BloodPressure[] } | undefined;
 
 /** Returns the same list until the stored one changes, as React needs. */
 const storedReadings = (): BloodPressure[] => {
-  const text = sessionStorage.getItem(READINGS_KEY);
+  const text = read(READINGS_KEY);
   if (!text) return NONE;
   if (parsed?.text !== text) parsed = { text, readings: JSON.parse(text) };
   return parsed.readings;
@@ -98,7 +108,7 @@ export const useGuestReadingsMove = () => {
   const readings = useStoredReadings();
   const declinedBy = useSyncExternalStore(
     subscribe,
-    () => sessionStorage.getItem(DECLINED_KEY),
+    () => read(DECLINED_KEY),
     () => null,
   );
   const saveReading = useSaveExistingReading();
