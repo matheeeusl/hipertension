@@ -53,20 +53,20 @@ export default function DashboardPage() {
         </div>
 
         <div className="space-y-4">
-          {activeSlide === "bp" && <Measure userId={user.id} />}
-          {activeSlide === "weight" && <WeightForm userId={user.id} />}
-          {activeSlide === "temperature" && <TemperatureForm userId={user.id} />}
+          {activeSlide === "bp" && <Measure />}
+          {activeSlide === "weight" && <WeightForm />}
+          {activeSlide === "temperature" && <TemperatureForm />}
         </div>
       </div>
 
       <div className="mt-6 max-w-3xl w-full">
-        <Graph userId={user.id} />
+        <Graph />
       </div>
 
       <div className="mt-4 max-w-3xl w-full">
-        {activeSlide === "bp" && <History userId={user.id} />}
-        {activeSlide === "weight" && <WeightHistory userId={user.id} />}
-        {activeSlide === "temperature" && <TemperatureHistory userId={user.id} />}
+        {activeSlide === "bp" && <History />}
+        {activeSlide === "weight" && <WeightHistory />}
+        {activeSlide === "temperature" && <TemperatureHistory />}
       </div>
     </PageContainer>
   );

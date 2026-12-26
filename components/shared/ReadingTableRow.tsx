@@ -15,10 +15,11 @@ interface Props {
   reading: BloodPressure;
   dateFormat: string;
   onDelete: (id: string) => void;
-  userId?: string;
+  /** Whether it is an account reading, which can be edited. */
+  editable?: boolean;
 }
 
-export const ReadingTableRow = ({ reading, dateFormat, onDelete, userId }: Props) => {
+export const ReadingTableRow = ({ reading, dateFormat, onDelete, editable }: Props) => {
   const [open, setOpen] = useState(false);
   const { locale, t } = useLocale();
 
@@ -54,7 +55,7 @@ export const ReadingTableRow = ({ reading, dateFormat, onDelete, userId }: Props
         reading={reading}
         open={open}
         onOpenChange={setOpen}
-        userId={userId}
+        editable={editable}
       />
     </>
   );

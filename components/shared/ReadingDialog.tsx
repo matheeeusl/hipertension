@@ -17,7 +17,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useLocale } from "@/contexts/LocaleContext";
-import { useBloodPressure } from "@/hooks/useBloodPressure";
+import { useAccountReadings } from "@/api/accountReadings";
 import { categoryColors } from "@/utils/categoryColors";
 import { formatDate } from "@/utils/formatDate";
 import {
@@ -40,13 +40,14 @@ interface Props {
   reading: BloodPressure;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  userId?: string;
+  /** Whether it is an account reading, which can be edited. */
+  editable?: boolean;
 }
 
-export const ReadingDialog = ({ reading, open, onOpenChange, userId }: Props) => {
+export const ReadingDialog = ({ reading, open, onOpenChange, editable = false }: Props) => {
   const [isEditing, setIsEditing] = useState(false);
   const { locale, t } = useLocale();
-  const { updateReading, isUpdating } = useBloodPressure(userId ?? "");
+  const { edit, isSaving } = useAccountReadings("bloodPressure");
 
   const category = bloodPressureCategory(reading.systolic_pressure, reading.diastolic_pressure);
 
@@ -83,7 +84,7 @@ export const ReadingDialog = ({ reading, open, onOpenChange, userId }: Props) =>
 
   const onSubmit: SubmitHandler<EditFormData> = async (data) => {
     try {
-      await updateReading(reading.id, {
+      await edit(reading.id, {
         ...changedValue("systolic_pressure", data.systolic_pressure, reading.systolic_pressure),
         ...changedValue("diastolic_pressure", data.diastolic_pressure, reading.diastolic_pressure),
         notes: data.notes,
@@ -155,11 +156,11 @@ export const ReadingDialog = ({ reading, open, onOpenChange, userId }: Props) =>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isUpdating}>
+                <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}>
                   {t.history.deleteCancel}
                 </Button>
-                <Button type="submit" disabled={isUpdating}>
-                  {isUpdating ? t.measure.savingButton : t.measure.saveButton}
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? t.measure.savingButton : t.measure.saveButton}
                 </Button>
               </div>
             </form>
@@ -169,7 +170,7 @@ export const ReadingDialog = ({ reading, open, onOpenChange, userId }: Props) =>
             <DialogHeader>
               <DialogTitle className="flex items-center justify-between pr-6">
                 <span>{reading.systolic_pressure} / {reading.diastolic_pressure} mmHg</span>
-                {userId && (
+                {editable && (
                   <Button variant="outline" size="sm" onClick={startEditing} className="gap-1.5">
                     <Pencil className="h-3.5 w-3.5" />
                     {t.history.editButton}

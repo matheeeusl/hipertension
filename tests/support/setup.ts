@@ -1,9 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
-import { bloodPressureApi } from "@/api/bloodPressureApi";
-import { temperatureApi } from "@/api/temperatureApi";
-import { weightApi } from "@/api/weightApi";
+import { accountReadingsApi } from "@/api/accountReadings";
 import { store } from "@/store";
 import { fakeSupabase } from "./fakeSupabase";
 
@@ -38,9 +36,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  store.dispatch(bloodPressureApi.util.resetApiState());
-  store.dispatch(weightApi.util.resetApiState());
-  store.dispatch(temperatureApi.util.resetApiState());
+  store.dispatch(accountReadingsApi.util.resetApiState());
   fakeSupabase.reset();
   localStorage.clear();
   sessionStorage.clear();

@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Weight } from "@/interfaces/Weight";
-import { useWeight } from "@/hooks/useWeight";
+import { useAccountReadings } from "@/api/accountReadings";
 import { usePagination } from "@/hooks/usePagination";
 import { toast } from "sonner";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -30,8 +30,8 @@ const PAGE_SIZE = 5;
 type SortColumn = "weight" | "date";
 type SortDirection = "asc" | "desc";
 
-export const WeightHistory = ({ userId }: { userId: string }) => {
-  const { data, error, isLoading, deleteReading } = useWeight(userId);
+export const WeightHistory = () => {
+  const { readings: data, isLoading, failed, remove } = useAccountReadings("weight");
   const { t } = useLocale();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
@@ -96,7 +96,7 @@ export const WeightHistory = ({ userId }: { userId: string }) => {
   const handleDeleteConfirm = async () => {
     if (!pendingDeleteId) return;
     try {
-      await deleteReading(pendingDeleteId);
+      await remove(pendingDeleteId);
       toast.success(t.weight.deleteSuccess);
     } catch {
       toast.error(t.weight.deleteError);
@@ -106,7 +106,7 @@ export const WeightHistory = ({ userId }: { userId: string }) => {
   };
 
   if (isLoading) return <LoadingSpinner text={t.weight.loading} />;
-  if (error) return <ErrorAlert message={t.weight.loadError} />;
+  if (failed) return <ErrorAlert message={t.weight.loadError} />;
 
   return (
     <div className="space-y-4">
@@ -144,7 +144,7 @@ export const WeightHistory = ({ userId }: { userId: string }) => {
           </TableHeader>
           <TableBody>
             {pageItems.map((reading: Weight) => (
-              <WeightTableRow key={reading.id} reading={reading} onDelete={setPendingDeleteId} userId={userId} />
+              <WeightTableRow key={reading.id} reading={reading} onDelete={setPendingDeleteId} />
             ))}
           </TableBody>
         </Table>

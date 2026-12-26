@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Temperature } from "@/interfaces/Temperature";
-import { useTemperature } from "@/hooks/useTemperature";
+import { useAccountReadings } from "@/api/accountReadings";
 import { usePagination } from "@/hooks/usePagination";
 import { toast } from "sonner";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -32,8 +32,8 @@ const PAGE_SIZE = 5;
 type SortColumn = "temperature" | "date";
 type SortDirection = "asc" | "desc";
 
-export const TemperatureHistory = ({ userId }: { userId: string }) => {
-  const { data, error, isLoading, deleteReading } = useTemperature(userId);
+export const TemperatureHistory = () => {
+  const { readings: data, isLoading, failed, remove } = useAccountReadings("temperature");
   const { t, locale } = useLocale();
   const [unit, setUnit] = useState<TempUnit>(locale === "en" ? "F" : "C");
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -103,7 +103,7 @@ export const TemperatureHistory = ({ userId }: { userId: string }) => {
   const handleDeleteConfirm = async () => {
     if (!pendingDeleteId) return;
     try {
-      await deleteReading(pendingDeleteId);
+      await remove(pendingDeleteId);
       toast.success(t.temperature.deleteSuccess);
     } catch {
       toast.error(t.temperature.deleteError);
@@ -113,7 +113,7 @@ export const TemperatureHistory = ({ userId }: { userId: string }) => {
   };
 
   if (isLoading) return <LoadingSpinner text={t.temperature.loading} />;
-  if (error) return <ErrorAlert message={t.temperature.loadError} />;
+  if (failed) return <ErrorAlert message={t.temperature.loadError} />;
 
   return (
     <div className="space-y-4">
@@ -185,7 +185,6 @@ export const TemperatureHistory = ({ userId }: { userId: string }) => {
                 reading={reading}
                 unit={unit}
                 onDelete={setPendingDeleteId}
-                userId={userId}
               />
             ))}
           </TableBody>

@@ -6,11 +6,18 @@
 
 export type TemperatureUnit = "C" | "F";
 
-export type ValueField =
-  | "systolic_pressure"
-  | "diastolic_pressure"
-  | "weight"
-  | "temperature";
+interface ValueFields {
+  bloodPressure: "systolic_pressure" | "diastolic_pressure";
+  weight: "weight";
+  temperature: "temperature";
+}
+
+export type MeasurementType = keyof ValueFields;
+
+export type ValueField = ValueFields[MeasurementType];
+
+/** The values that a reading of one measurement type has. */
+export type ValuesOf<T extends MeasurementType> = { [Field in ValueFields[T]]: number };
 
 interface ValueRule {
   min: number;
