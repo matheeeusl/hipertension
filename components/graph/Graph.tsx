@@ -49,11 +49,9 @@ const mergeChartData = (
 interface GraphProps {
   /** Guest readings, shown instead of the account's. */
   readings?: BloodPressure[];
-  /** The period to show. Without it, the chart has its own choice of periods. */
-  period?: Period;
 }
 
-export const Graph = ({ readings: propReadings, period }: GraphProps) => {
+export const Graph = ({ readings: propReadings }: GraphProps) => {
   const { t, locale } = useLocale();
   const { unit } = useTemperatureUnit();
   const bloodPressure = useAccountReadings("bloodPressure");
@@ -68,8 +66,7 @@ export const Graph = ({ readings: propReadings, period }: GraphProps) => {
   const hasWeight = isAuthenticated && weightData.length > 0;
   const hasTemperature = isAuthenticated && temperatureData.length > 0;
 
-  const [ownPeriod, setOwnPeriod] = useState<Period>(DEFAULT_PERIOD);
-  const selectedPeriod = period ?? ownPeriod;
+  const [selectedPeriod, setSelectedPeriod] = useState<Period>(DEFAULT_PERIOD);
   const [showBp, setShowBp] = useState(true);
   const [showWeight, setShowWeight] = useState(true);
   const [showTemperature, setShowTemperature] = useState(true);
@@ -124,9 +121,11 @@ export const Graph = ({ readings: propReadings, period }: GraphProps) => {
       <CardHeader>
         <div className="flex flex-wrap justify-between items-center gap-2">
           <h3 className="text-lg font-semibold">{t.graph.title}</h3>
-          {!period && (
-            <FilterButtonGroup options={filterOptions} selected={ownPeriod} onSelect={setOwnPeriod} />
-          )}
+          <FilterButtonGroup
+            options={filterOptions}
+            selected={selectedPeriod}
+            onSelect={setSelectedPeriod}
+          />
         </div>
         {hasVisibleSeries && chartData.length > 0 && (
           <p className="text-sm text-muted-foreground">

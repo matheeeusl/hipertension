@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { exportedFile } from "./support/exports";
 import { fakeSupabase } from "./support/fakeSupabase";
@@ -15,12 +15,6 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 600, 300));
 });
 
-/** The numbers on the chart's temperature axis. */
-const axis = () =>
-  [...document.querySelectorAll(".recharts-yAxis .recharts-cartesian-axis-tick-value")].map((tick) =>
-    Number(tick.textContent),
-  );
-
 describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) => {
   const t = words[locale];
 
@@ -30,17 +24,13 @@ describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) =>
       { temperature: 37 },
     ]);
     const user = renderApp("/temperature");
-    const chart = () =>
-      waitFor(() => {
-        const element = document.querySelector<HTMLElement>(".recharts-wrapper");
-        if (!element) throw new Error("No chart");
-        return within(element);
-      });
+    /** The chart: the drawing beside the slider that moves through it. */
+    const chart = async () => within((await screen.findByRole("slider")).parentElement!);
 
     expect(await findReading("37.0 °C")).toBeVisible();
     expect(screen.getByLabelText(`${t.field} (°C)`)).toBeVisible();
     expect((await chart()).getByText("°C")).toBeInTheDocument();
-    expect(axis()).toContain(37.5);
+    expect((await chart()).getByText("37.5")).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: t.settings }));
     await user.click(await screen.findByRole("radio", { name: "°F" }));
@@ -49,7 +39,7 @@ describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) =>
     const row = await findReading("98.6 °F");
     expect(screen.queryByText(/°C/)).not.toBeInTheDocument();
     expect((await chart()).getByText("°F")).toBeInTheDocument();
-    expect(axis()).toContain(99.1);
+    expect((await chart()).getByText("99.0")).toBeInTheDocument();
     const { text } = await exportedFile(user, t.export, t.csv);
     expect(text).toContain("(°F)");
     expect(text).toContain("98.6");

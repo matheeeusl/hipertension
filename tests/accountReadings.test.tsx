@@ -103,6 +103,9 @@ describe.each(examples)("$name readings", (type) => {
     await user.click(question.getByRole("button", { name: "Delete" }));
   };
 
+  /** The latest reading in the chart, as a screen reader says it. */
+  const inChart = async () => (await screen.findByRole("slider")).getAttribute("aria-valuetext");
+
   it("adds a reading, dated now, to the list and the chart", async () => {
     const before = Date.now();
     const user = open();
@@ -111,7 +114,7 @@ describe.each(examples)("$name readings", (type) => {
     await user.click(screen.getByRole("button", { name: type.save }));
 
     expect(await findReading(type.shown)).toBeVisible();
-    expect(await screen.findByText("Showing 1 measurement")).toBeVisible();
+    expect(await inChart()).toMatch(new RegExp(`: ${type.shown}$`));
     const [saved, ...others] = fakeSupabase.readings(type.table);
     expect(others).toEqual([]);
     expect(saved).toMatchObject({ ...type.saved, user_id: userId, notes: null });
@@ -133,6 +136,7 @@ describe.each(examples)("$name readings", (type) => {
     expect(await dialog.findByRole("button", { name: "Edit" })).toBeVisible();
     await user.keyboard("{Escape}");
     expect(await findReading(type.editedTo)).toBeVisible();
+    expect(await inChart()).toMatch(new RegExp(`: ${type.editedTo}$`));
     expect(fakeSupabase.readings(type.table)).toMatchObject([
       { ...type.edited, recorded_at, notes: "at rest" },
     ]);
@@ -153,7 +157,7 @@ describe.each(examples)("$name readings", (type) => {
   it("deletes a reading from the list and the chart", async () => {
     addOne();
     const user = open();
-    expect(await screen.findByText("Showing 1 measurement")).toBeVisible();
+    expect(await inChart()).toMatch(new RegExp(`: ${type.shown}$`));
 
     await askToDelete(user);
 
@@ -261,7 +265,7 @@ describe.each(examples)("$name readings", (type) => {
 
     // At once, not only when the next person's readings have loaded.
     expect(queryReading(type.shown)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     expect(await screen.findByText(/^No .* readings yet$/)).toBeVisible();
   });
 });

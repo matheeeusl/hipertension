@@ -62,3 +62,7 @@ export const formatAge = (at: string, today: number, locale: Locale): string => 
 };
 
 export const formatTime = (at: string): string => format(new Date(at), "HH:mm");
+
+/** Exactly when: "15 March, 07:30", with the year unless it is this one. */
+export const formatMoment = (at: number, today: number, locale: Locale): string =>
+  `${formatDay(new Date(at), today, locale, false)}, ${format(at, "HH:mm")}`;
