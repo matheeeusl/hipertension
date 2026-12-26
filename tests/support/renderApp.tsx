@@ -1,16 +1,17 @@
 import { render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
-import { Toaster } from "sonner";
 import ComparePage from "@/app/compare/page";
 import OldDashboardPage from "@/app/dashboard/page";
 import OldMeasurePage from "@/app/measure/page";
+import NotFoundPage from "@/app/not-found";
 import OverviewPage from "@/app/page";
 import PressurePage from "@/app/pressure/page";
 import SettingsPage from "@/app/settings/page";
 import TemperaturePage from "@/app/temperature/page";
 import WeightPage from "@/app/weight/page";
 import { AppFrame } from "@/components/nav/AppFrame";
+import { Toasts } from "@/components/shared/Toasts";
 import Wrapper from "@/components/wrapper/wrapper";
 import { goTo, usePathname } from "./router";
 
@@ -23,6 +24,7 @@ const pages = {
   "/settings": SettingsPage,
   "/dashboard": OldDashboardPage,
   "/measure": OldMeasurePage,
+  "/no-such-page": NotFoundPage,
 };
 
 const CurrentPage = () => {
@@ -38,7 +40,7 @@ const app = (
     <AppFrame>
       <CurrentPage />
     </AppFrame>
-    <Toaster />
+    <Toasts />
   </Wrapper>
 );
 

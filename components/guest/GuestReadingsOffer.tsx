@@ -37,7 +37,7 @@ export const GuestReadingsOffer = () => {
     return (
       // Low, and closer to the page than the header is, so that the Overview still fits on a phone.
       <div className="border-b bg-card [&+main]:pt-2">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-3 px-4 text-[13px] leading-8 min-[380px]:text-sm min-[380px]:leading-8">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-3 px-4 text-[0.8125rem] leading-8 min-[380px]:text-sm min-[380px]:leading-8">
           <span>{words.reminder(count)}</span>
           <button
             ref={reminderButton}
@@ -77,7 +77,7 @@ export const GuestReadingsOffer = () => {
             {canMove ? words.notNow : words.close}
           </AlertDialogCancel>
           {canMove && (
-            <Button onClick={handleMove} disabled={isMoving} className="h-12 rounded-xl text-base">
+            <Button onClick={handleMove} disabled={isMoving} className="min-h-12 rounded-xl text-base disabled:opacity-80">
               {isMoving ? words.moving : result ? words.tryAgain : words.add}
             </Button>
           )}

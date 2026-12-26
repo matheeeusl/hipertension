@@ -91,17 +91,21 @@ export const LoginForm = () => {
           </p>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          {/* The app's own messages, in the chosen language, instead of the browser's. */}
+          <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div>
               <Label htmlFor="email">{t.auth.email}</Label>
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
                 placeholder={t.auth.emailPlaceholder}
+                aria-invalid={errors.email !== undefined}
+                aria-describedby={errors.email && "email-problem"}
                 {...register("email")}
               />
               {errors.email && (
-                <p className="text-destructive text-xs mt-1">{errors.email.message}</p>
+                <p id="email-problem" className="mt-1 text-sm text-destructive">{errors.email.message}</p>
               )}
             </div>
             <div>
@@ -109,11 +113,14 @@ export const LoginForm = () => {
               <Input
                 id="password"
                 type="password"
+                autoComplete={isSignUp ? "new-password" : "current-password"}
                 placeholder="••••••••"
+                aria-invalid={errors.password !== undefined}
+                aria-describedby={errors.password && "password-problem"}
                 {...register("password")}
               />
               {errors.password && (
-                <p className="text-destructive text-xs mt-1">{errors.password.message}</p>
+                <p id="password-problem" className="mt-1 text-sm text-destructive">{errors.password.message}</p>
               )}
             </div>
             <CardFooter className="p-0 flex flex-col gap-3">

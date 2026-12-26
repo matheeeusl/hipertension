@@ -73,7 +73,7 @@ export const ExportMenu = <T extends MeasurementType>(props: ExportMenuProps<T>)
   };
 
   return (
-    <div className="relative" ref={container}>
+    <div className="relative ml-auto" ref={container}>
       <Button
         ref={button}
         variant="outline"
@@ -83,7 +83,7 @@ export const ExportMenu = <T extends MeasurementType>(props: ExportMenuProps<T>)
         aria-disabled={isExporting}
         aria-expanded={isOpen}
         aria-controls={isOpen ? choices : undefined}
-        className="min-h-11 aria-disabled:opacity-50"
+        className="min-h-11 aria-disabled:opacity-80"
       >
         {isExporting ? (
           <Loader2 aria-hidden className="motion-safe:animate-spin" />

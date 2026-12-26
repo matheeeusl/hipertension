@@ -68,6 +68,25 @@ describe("signing in", () => {
   });
 });
 
+describe("a mistake in the sign-in form", () => {
+  it.each([
+    ["en", "Sign In", "Enter a valid email address", "Password must be at least 6 characters"],
+    ["pt-BR", "Entrar", "Informe um endereço de e-mail válido", "A senha deve ter pelo menos 6 caracteres"],
+  ])("is explained in the chosen language, beside its field (%s)", async (locale, signIn, email, password) => {
+    localStorage.setItem("locale", locale);
+    const user = renderApp("/");
+    // The browser would refuse this address with a message in its own language.
+    await user.type(await screen.findByLabelText(/^E-?mail/), "me.example.com");
+    await user.type(screen.getByLabelText(/^(Password|Senha)$/), "123");
+    await user.click(screen.getByRole("button", { name: signIn }));
+
+    await waitFor(() => expect(screen.getByLabelText(/^E-?mail/)).toHaveAccessibleDescription(email));
+    expect(screen.getByLabelText(/^E-?mail/)).toBeInvalid();
+    expect(screen.getByLabelText(/^E-?mail/)).toHaveFocus();
+    expect(screen.getByLabelText(/^(Password|Senha)$/)).toHaveAccessibleDescription(password);
+  });
+});
+
 describe("signed out", () => {
   it.each(["/weight", "/temperature", "/compare"] as const)(
     "%s asks to sign in",
@@ -145,5 +164,18 @@ describe("the frame", () => {
     await panelIsClosed();
     act(() => goTo("/"));
     expect(await screen.findByLabelText("Email")).toBeVisible();
+  });
+
+  it.each([
+    ["en", "Page not found", "Go to the start page", "Overview"],
+    ["pt-BR", "Página não encontrada", "Ir para a página inicial", "Visão geral"],
+  ])("an unknown address says so and leads on (%s)", async (locale, title, link, start) => {
+    localStorage.setItem("locale", locale);
+    fakeSupabase.signedIn();
+    const user = renderApp("/no-such-page");
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeVisible();
+    expect(document.title).toBe(`${title} | Health Tracker`);
+    await user.click(screen.getByRole("link", { name: link }));
+    expect(await screen.findByRole("heading", { level: 1, name: start })).toBeVisible();
   });
 });

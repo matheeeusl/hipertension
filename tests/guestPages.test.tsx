@@ -42,7 +42,7 @@ describe("a guest's blood pressure page", () => {
     localStorage.setItem("locale", "pt-BR");
     renderApp("/pressure");
     expect(
-      await screen.findByText("As medições que você adiciona aqui ficam só nesta aba do navegador. Se você a fechar, elas se perdem."),
+      await screen.findByText("As medições que você adiciona aqui ficam só nesta aba do navegador. Se você fechar a aba, elas serão perdidas."),
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "Entre para guardá-las" })).toBeVisible();
   });

@@ -18,7 +18,7 @@ export const AddBar = () => {
         type="button"
         onClick={() => add?.()}
         disabled={!add}
-        className="mx-auto flex h-14 w-full max-w-4xl items-center justify-center gap-2 rounded-xl border border-transparent bg-primary text-lg font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+        className="mx-auto flex min-h-14 w-full max-w-4xl items-center justify-center gap-2 rounded-xl border border-transparent bg-primary text-lg font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
       >
         <Plus aria-hidden />
         {t.panel.add}

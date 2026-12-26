@@ -396,12 +396,13 @@ export const ReadingPanel = ({
                 onChange={(next) => !busy && setType(next)}
               />
             )}
-            <div className="flex gap-3">
+            {/* Below each other where large text leaves too little room. */}
+            <div className="flex flex-wrap gap-3">
               {valueFields[type].map((field) => (
                 <LabelledField
                   key={field}
                   {...labelled(field, valueLabels[field])}
-                  className="min-w-0 flex-1"
+                  className="min-w-[min(7.5rem,100%)] flex-1"
                 >
                   <input
                     {...attributes(field)}
@@ -429,7 +430,7 @@ export const ReadingPanel = ({
                 onFocus={() => setIsChoosingTime(true)}
                 onBlur={() => setIsChoosingTime(false)}
                 onChange={(event) => change("recorded_at", { ...draft, time: event.target.value })}
-                className={cn(control, "h-12 appearance-none text-left text-base")}
+                className={cn(control, "h-12 appearance-none text-left text-[min(1rem,5.5vw)]")}
               />
             </LabelledField>
             <LabelledField {...labelled("notes", t.panel.notes)}>
@@ -452,7 +453,7 @@ export const ReadingPanel = ({
             <Button
               type="submit"
               aria-disabled={busy !== undefined}
-              className="h-14 w-full rounded-xl border border-transparent text-lg font-bold aria-disabled:opacity-70"
+              className="min-h-14 w-full rounded-xl border border-transparent text-lg font-bold aria-disabled:opacity-80"
             >
               {busy === "saving"
                 ? t.panel.saving
@@ -466,7 +467,7 @@ export const ReadingPanel = ({
                 variant="ghost"
                 aria-disabled={busy !== undefined}
                 onClick={() => !busy && setQuestion("delete")}
-                className="h-11 w-full text-base text-destructive hover:text-destructive aria-disabled:opacity-70"
+                className="min-h-11 w-full text-base text-destructive hover:bg-background hover:text-destructive aria-disabled:opacity-80"
               >
                 <Trash2 aria-hidden />
                 {busy === "deleting" ? t.panel.deleting : t.panel.delete}

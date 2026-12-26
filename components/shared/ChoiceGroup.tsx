@@ -18,7 +18,8 @@ const never = () => () => {};
 /**
  * One answer out of a few, side by side. Real radio buttons: Tab reaches the
  * group and the arrow keys change the answer. The published page shows no answer
- * as chosen, because it can't know what is remembered on the device.
+ * as chosen, because it can't know what is remembered on the device. Goes on in
+ * another row where large text leaves too little room.
  */
 export const ChoiceGroup = <T extends string>({
   label,
@@ -34,7 +35,7 @@ export const ChoiceGroup = <T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("inline-flex rounded-lg border border-input p-0.5", className)}
+      className={cn("inline-flex max-w-full flex-wrap rounded-lg border border-input p-0.5", className)}
     >
       {options.map((option) => (
         <label

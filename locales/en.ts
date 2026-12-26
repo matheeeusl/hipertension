@@ -12,6 +12,12 @@ export const en = {
     connectionHint: "Check your connection. Nothing you saved is lost.",
     tryAgain: "Try again",
   },
+  notFound: {
+    title: "Page not found",
+    hint: "The address may be mistyped, or the page may have moved.",
+    toStart: "Go to the start page",
+  },
+  messages: "Messages",
   settings: {
     language: "Language",
     theme: "Theme",

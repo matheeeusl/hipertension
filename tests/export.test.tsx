@@ -138,7 +138,7 @@ const cases = [
     rows: [
       "Data,Hora,Temperatura (°C),Categoria,Observações",
       "2026-06-02,21:30,38.1,Febre,Após café",
-      "2026-06-01,08:05,37.3,Febre Baixa,",
+      "2026-06-01,08:05,37.3,Febre baixa,",
     ],
   },
 ] as const;

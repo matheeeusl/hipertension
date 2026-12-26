@@ -168,7 +168,7 @@ describe("the time", () => {
 
   it.each([
     ["en", "Weight (kg)", "Date and time", "Save reading", "The time can't be in the future"],
-    ["pt-BR", "Peso (kg)", "Data e hora", "Salvar medição", "O horário não pode estar no futuro"],
+    ["pt-BR", "Peso (kg)", "Data e hora", "Salvar medição", "A data e a hora não podem estar no futuro"],
   ])("can't be in the future when Save is pressed (%s)", async (locale, weight, when, save, message) => {
     localStorage.setItem("locale", locale);
     const user = renderApp("/weight");
