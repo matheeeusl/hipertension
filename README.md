@@ -25,7 +25,7 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 - History tables with column sorting and period filter — capped at 5 rows per page
 - Click any table row to open a detail modal; BP readings support inline editing from the modal
 - Full CRUD for blood pressure, weight, and temperature readings
-- BP category classification based on 2017 ACC/AHA guidelines
+- BP category classification based on 2017 ACC/AHA guidelines; the two low categories are the app's own
 - Temperature category classification (hypothermia → hyperthermia)
 - Toast notifications for all operations
 - Guest mode: BP readings stored in session storage, no database required
@@ -233,11 +233,10 @@ tests/                  # Screen tests, and measurement type rules tested direct
   support/              # Supabase stand-in, app renderer and test setup
 utils/
   supabaseClientBrowser.ts  # Browser Supabase client (anon key + RLS)
-  bpCategory.ts             # BP category classification
-  temperatureCategory.ts    # Temperature category classification
+  categoryColors.ts         # Text colour of each category
   chart.ts                  # BP data transformation
   measurementsChart.ts      # Weight & temperature data transformation
-  measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion
+  measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories
   readingSchema.ts          # Form checks and messages for values and notes
   formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
 ```
@@ -264,17 +263,23 @@ The rules live in `utils/measurementTypes.ts` and apply to both adding and editi
 
 ## BP Categories (ACC/AHA 2017)
 
-| Category     | Systolic | Diastolic |
-| ------------ | -------- | --------- |
-| Low (Severe) | < 80     | < 50      |
-| Low          | < 90     | < 60      |
-| Normal       | < 120    | < 80      |
-| Elevated     | 120–129  | < 80      |
-| Stage 1      | 130–139  | 80–89     |
-| Stage 2      | ≥ 140    | ≥ 90      |
-| Crisis       | ≥ 180    | ≥ 120     |
+Checked in this order; the first match wins, so a high value always wins over a low one.
+
+| Category     | Systolic      |     | Diastolic  |
+| ------------ | ------------- | --- | ---------- |
+| Crisis       | above 180     | or  | above 120  |
+| Stage 2      | 140 or more   | or  | 90 or more |
+| Stage 1      | 130 or more   | or  | 80 or more |
+| Elevated     | 120 or more   | and | below 80   |
+| Low (Severe) | below 80      | or  | below 50   |
+| Low          | below 90      | or  | below 60   |
+| Normal       | anything else |     |            |
+
+The two low categories are the app's own, not part of the guideline.
 
 ## Temperature Categories
+
+Uses the °C value rounded to one decimal, which is the number shown on screen in °C.
 
 | Category        | Range (°C)  |
 | --------------- | ----------- |

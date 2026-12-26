@@ -113,3 +113,48 @@ export const changedValue = <F extends ValueField>(
   isUnchanged(field, text, stored, unit)
     ? {}
     : ({ [field]: toStoredValue(field, text, unit) } as Partial<Record<F, number>>);
+
+/** Names a category in no particular language: the words are in the locales. */
+export type BloodPressureCategory =
+  | "crisis"
+  | "stage2"
+  | "stage1"
+  | "elevated"
+  | "lowSevere"
+  | "low"
+  | "normal";
+
+/** Follows the ACC/AHA guideline, except the two low categories, which are the app's own. High wins over low. */
+export const bloodPressureCategory = (
+  systolic: number,
+  diastolic: number,
+): BloodPressureCategory => {
+  if (systolic > 180 || diastolic > 120) return "crisis";
+  if (systolic >= 140 || diastolic >= 90) return "stage2";
+  if (systolic >= 130 || diastolic >= 80) return "stage1";
+  if (systolic >= 120) return "elevated";
+  if (systolic < 80 || diastolic < 50) return "lowSevere";
+  if (systolic < 90 || diastolic < 60) return "low";
+  return "normal";
+};
+
+export type TemperatureCategory =
+  | "hyperthermia"
+  | "highFever"
+  | "fever"
+  | "lowGradeFever"
+  | "normal"
+  | "belowNormal"
+  | "hypothermia";
+
+/** Uses the °C value as shown, with one decimal, so the category never disagrees with the number. */
+export const temperatureCategory = (celsius: number): TemperatureCategory => {
+  const shown = round(celsius, rules.temperature.decimals);
+  if (shown > 40) return "hyperthermia";
+  if (shown >= 39.1) return "highFever";
+  if (shown >= 38.1) return "fever";
+  if (shown >= 37.3) return "lowGradeFever";
+  if (shown >= 36.1) return "normal";
+  if (shown >= 35) return "belowNormal";
+  return "hypothermia";
+};

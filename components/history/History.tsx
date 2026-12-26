@@ -26,7 +26,7 @@ import { useBloodPressure } from "@/hooks/useBloodPressure";
 import { usePagination } from "@/hooks/usePagination";
 import { toast } from "sonner";
 import { useLocale } from "@/contexts/LocaleContext";
-import { getBPCategory } from "@/utils/bpCategory";
+import { bloodPressureCategory } from "@/utils/measurementTypes";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { BPCitationFooter } from "@/components/shared/BPCitationFooter";
@@ -124,8 +124,8 @@ export const History = ({ userId }: { userId: string }) => {
           aVal = new Date(a.recorded_at).getTime();
           bVal = new Date(b.recorded_at).getTime();
         } else {
-          aVal = getBPCategory(a.systolic_pressure, a.diastolic_pressure, t.history.categories).text;
-          bVal = getBPCategory(b.systolic_pressure, b.diastolic_pressure, t.history.categories).text;
+          aVal = t.history.categories[bloodPressureCategory(a.systolic_pressure, a.diastolic_pressure)];
+          bVal = t.history.categories[bloodPressureCategory(b.systolic_pressure, b.diastolic_pressure)];
         }
 
         if (aVal < bVal) return sortDirection === "asc" ? -1 : 1;
@@ -226,7 +226,6 @@ export const History = ({ userId }: { userId: string }) => {
               <ReadingTableRow
                 key={reading.id}
                 reading={reading}
-                categories={t.history.categories}
                 dateFormat="MMM dd, yyyy HH:mm"
                 onDelete={setPendingDeleteId}
                 userId={userId}

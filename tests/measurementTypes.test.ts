@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  bloodPressureCategory,
   changedValue,
   celsiusToFahrenheit,
+  temperatureCategory,
   toFieldText,
   toStoredValue,
   unitLabel,
   valueLimits,
   valueProblem,
+  type BloodPressureCategory,
   type TemperatureUnit,
   type ValueField,
 } from "@/utils/measurementTypes";
@@ -118,5 +121,74 @@ describe("edited values", () => {
     expect(valueProblem("temperature", "42.4", "C", 42.4)).toBeUndefined();
     expect(valueProblem("temperature", "42.3", "C", 42.4)).toBe("range");
     expect(valueProblem("temperature", "", "C", 42.4)).toBe("number");
+  });
+});
+
+describe("blood pressure categories", () => {
+  type Example = [systolic: number, diastolic: number, category: BloodPressureCategory];
+
+  it.each<[string, Example, Example]>([
+    ["crisis starts above 180 systolic", [180, 70, "stage2"], [181, 70, "crisis"]],
+    ["crisis starts above 120 diastolic", [110, 120, "stage2"], [110, 121, "crisis"]],
+    ["stage 2 starts at 140 systolic", [139, 70, "stage1"], [140, 70, "stage2"]],
+    ["stage 2 starts at 90 diastolic", [110, 89, "stage1"], [110, 90, "stage2"]],
+    ["stage 1 starts at 130 systolic", [129, 70, "elevated"], [130, 70, "stage1"]],
+    ["stage 1 starts at 80 diastolic", [110, 79, "normal"], [110, 80, "stage1"]],
+    ["elevated starts at 120 systolic", [119, 70, "normal"], [120, 70, "elevated"]],
+    ["elevated needs a diastolic below 80", [125, 79, "elevated"], [125, 80, "stage1"]],
+    ["low (severe) is below 80 systolic", [79, 70, "lowSevere"], [80, 70, "low"]],
+    ["low (severe) is below 50 diastolic", [110, 49, "lowSevere"], [110, 50, "low"]],
+    ["low is below 90 systolic", [89, 70, "low"], [90, 70, "normal"]],
+    ["low is below 60 diastolic", [110, 59, "low"], [110, 60, "normal"]],
+  ])("%s", (_, ...readings) => {
+    for (const [systolic, diastolic, category] of readings) {
+      expect([systolic, diastolic, bloodPressureCategory(systolic, diastolic)]).toEqual([
+        systolic,
+        diastolic,
+        category,
+      ]);
+    }
+  });
+
+  it.each([
+    [150, 45, "stage2"],
+    [180, 120, "stage2"],
+    [181, 80, "crisis"],
+    [181, 45, "crisis"],
+    [75, 121, "crisis"],
+    [75, 95, "stage2"],
+    [135, 45, "stage1"],
+    [75, 85, "stage1"],
+    [125, 45, "elevated"],
+  ])("a high value wins over a low one: %i/%i is %s", (systolic, diastolic, category) => {
+    expect(bloodPressureCategory(systolic, diastolic)).toBe(category);
+  });
+});
+
+describe("temperature categories", () => {
+  it.each([
+    [34.9, "hypothermia", 35, "belowNormal"],
+    [36, "belowNormal", 36.1, "normal"],
+    [37.2, "normal", 37.3, "lowGradeFever"],
+    [38, "lowGradeFever", 38.1, "fever"],
+    [39, "fever", 39.1, "highFever"],
+    [40, "highFever", 40.1, "hyperthermia"],
+  ])("%d °C is %s and %d °C is %s", (below, lower, above, higher) => {
+    expect(temperatureCategory(below)).toBe(lower);
+    expect(temperatureCategory(above)).toBe(higher);
+  });
+
+  it.each([
+    [37.28, "lowGradeFever"],
+    [37.25, "lowGradeFever"],
+    [37.24, "normal"],
+    [34.95, "belowNormal"],
+    [34.94, "hypothermia"],
+    [38.05, "fever"],
+    [38.04, "lowGradeFever"],
+    [40.05, "hyperthermia"],
+    [40.04, "highFever"],
+  ])("follows the value as shown: %d °C is %s", (celsius, category) => {
+    expect(temperatureCategory(celsius)).toBe(category);
   });
 });

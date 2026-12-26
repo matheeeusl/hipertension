@@ -56,7 +56,6 @@ export const LocalReadingsList = ({ readings, onDelete }: Props) => {
               <ReadingTableRow
                 key={reading.id}
                 reading={reading}
-                categories={t.history.categories}
                 dateFormat="HH:mm"
                 onDelete={onDelete}
               />

@@ -108,6 +108,7 @@ export const ptBR: Translations = {
       stage2: "Estágio 2",
       crisis: "Crise",
     },
+    lowCategoriesNote: "As categorias Baixa e Baixa (Severa) são do próprio aplicativo e não fazem parte da diretriz.",
   },
   localReadings: {
     title: "Medições da Sessão",
