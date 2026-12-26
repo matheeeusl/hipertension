@@ -4,8 +4,7 @@ import { categoryName } from "@/components/shared/CategoryLabel";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import { cn } from "@/lib/utils";
-import { categoryColors } from "@/utils/categoryColors";
-import { categoryScale, toFieldText, type ScaleField } from "@/utils/measurementTypes";
+import { categoryColors, categoryScale, toFieldText, type ScaleField } from "@/utils/measurementTypes";
 
 interface Props {
   field: ScaleField;

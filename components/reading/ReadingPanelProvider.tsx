@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -17,6 +18,8 @@ import { usePagePath } from "@/hooks/usePagePath";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
 import type { Reading } from "@/interfaces/Reading";
 import type { MeasurementType } from "@/utils/measurementTypes";
+import { newId } from "@/utils/newId";
+import { typeOfPage } from "@/utils/typePages";
 import { ReadingPanel } from "./ReadingPanel";
 
 interface ReadingPanelContextType {
@@ -36,21 +39,20 @@ interface ReadingPanelContextType {
   ) => void;
   /** The button that is on every screen, where the keyboard goes if nothing else is left. */
   addButton: RefObject<HTMLButtonElement | null>;
+  isOpen: boolean;
+  /** Takes the element where the panel says that signing out interrupted it. */
+  setNoticePlace: (element: HTMLElement | null) => void;
 }
 
 const ReadingPanelContext = createContext<ReadingPanelContextType>({
   add: undefined,
   open: () => {},
   addButton: { current: null },
+  isOpen: false,
+  setNoticePlace: () => {},
 });
 
 export const useReadingPanel = () => useContext(ReadingPanelContext);
-
-const typePages: Record<string, MeasurementType | undefined> = {
-  "/pressure": "bloodPressure",
-  "/weight": "weight",
-  "/temperature": "temperature",
-};
 
 const LAST_TYPE_KEY = "lastMeasurementType";
 
@@ -63,7 +65,10 @@ const rememberedType = (): MeasurementType => {
   }
 };
 
+const GUEST = "guest";
+
 interface Opened {
+  key: string;
   /** Whose panel it is. It never carries over to another person. */
   owner: string;
   type: MeasurementType;
@@ -73,27 +78,47 @@ interface Opened {
 
 /** Makes the panel for adding and editing available to every screen. */
 export const ReadingPanelProvider = ({ children }: { children: ReactNode }) => {
-  const { user, status } = useAuth();
+  const { user, status, wasCutOff } = useAuth();
   const account = useAccountDestination();
-  const viewed = typePages[usePagePath()];
+  const viewed = typeOfPage(usePagePath());
   const [lastType = "bloodPressure", setLastType] = useRememberedChoice(
     LAST_TYPE_KEY,
     rememberedType,
   );
-  const [opened, setOpened] = useState<Opened>();
+  const [panels, setPanels] = useState<Opened[]>([]);
+  const [noticePlace, setNoticePlace] = useState<HTMLElement | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
 
   const destination =
     status === "signedIn" ? account : status === "signedOut" ? guestDestination : undefined;
-  const owner = user?.id ?? "guest";
+  const owner = user?.id ?? GUEST;
+
+  /**
+   * A panel whose person was signed out by the server stays, out of sight, until the
+   * same person is back. It then still knows what was typed and what it tried to save.
+   */
+  const keepsOthers = status === "signedOut" && wasCutOff;
+  const kept = useMemo(
+    () => panels.filter((panel) => panel.owner === owner || (keepsOthers && panel.owner !== GUEST)),
+    [panels, owner, keepsOthers],
+  );
+  useEffect(() => {
+    // Forgotten for good, not only while someone else is here.
+    if (kept.length < panels.length) setPanels(kept);
+  }, [kept, panels]);
+  const isOpen = destination !== undefined && kept.some((panel) => panel.owner === owner);
 
   const context = useMemo(() => {
+    const show = (panel: Omit<Opened, "key" | "owner">) =>
+      setPanels((others) => [
+        ...others.filter((other) => other.owner !== owner),
+        { ...panel, key: newId(), owner },
+      ]);
     return {
       add:
         destination &&
         ((wanted = viewed ?? lastType, returnTo?: () => HTMLElement | null) =>
-          setOpened({
-            owner,
+          show({
             type: destination.types.includes(wanted) ? wanted : destination.types[0],
             returnTo,
           })),
@@ -101,26 +126,35 @@ export const ReadingPanelProvider = ({ children }: { children: ReactNode }) => {
         type: MeasurementType,
         reading: Reading,
         returnTo?: () => HTMLElement | null | undefined,
-      ) => setOpened({ owner, type, reading, returnTo }),
+      ) => show({ type, reading, returnTo }),
       addButton,
+      isOpen,
+      setNoticePlace,
     };
-  }, [destination, owner, viewed, lastType]);
+  }, [destination, owner, viewed, lastType, isOpen]);
 
-  const close = useCallback(() => setOpened(undefined), []);
+  const close = useCallback(
+    (key: string) => setPanels((all) => all.filter((panel) => panel.key !== key)),
+    [],
+  );
 
   return (
     <ReadingPanelContext.Provider value={context}>
       {children}
-      {destination && opened?.owner === owner && (
-        <ReadingPanel
-          destination={destination}
-          type={opened.type}
-          reading={opened.reading}
-          onAdded={setLastType}
-          onClose={close}
-          returnTo={() => opened.returnTo?.() ?? addButton.current}
-        />
-      )}
+      {destination &&
+        kept.map(({ key, owner: panelOwner, type, reading, returnTo }) => (
+          <ReadingPanel
+            key={key}
+            destination={panelOwner === GUEST ? guestDestination : account}
+            type={type}
+            reading={reading}
+            isInterrupted={panelOwner !== owner}
+            noticePlace={noticePlace}
+            onAdded={setLastType}
+            onClose={() => close(key)}
+            returnTo={() => returnTo?.() ?? addButton.current}
+          />
+        ))}
     </ReadingPanelContext.Provider>
   );
 };

@@ -4,6 +4,7 @@ import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { useAuth } from "@/hooks/useAuth";
 import type { Reading, ReadingChanges, ReadingDestination } from "@/interfaces/Reading";
 import type { MeasurementType } from "@/utils/measurementTypes";
+import { cleanNotes, newestFirst } from "@/utils/readingChanges";
 import supabase from "@/utils/supabaseClientBrowser";
 
 /**
@@ -54,20 +55,25 @@ const withinLimit = async <Result>(change: (signal: AbortSignal) => Promise<Resu
   }
 };
 
-/** Empty notes are saved as none, which is also how editing clears them. */
-const cleanNotes = (notes: string | null | undefined) => (notes?.trim() === "" ? null : notes);
-
 /** The most readings to ask for at once. Supabase gives at most 1000 unless the project says otherwise. */
 const PAGE_SIZE = 1000;
 
 /**
  * Loads every reading, newest first. Supabase leaves out what doesn't fit in one
  * answer without saying so, so this compares with the total and asks for the rest.
+ *
+ * Each request carries the owner's own token. By itself the client would ask as
+ * nobody, or as the next person, if the session ended meanwhile. The access rules
+ * answer that with an empty list, which must never pass for the owner's.
  */
 const loadAll = async (owner: Owner): Promise<{ data: Reading[] } | ReturnType<typeof failure>> => {
   const readings: Reading[] = [];
   let total: number | null = null;
   for (;;) {
+    const { data: auth, error: authError } = await supabase.auth.getSession();
+    if (authError) return failure(authError);
+    if (auth.session?.user.id !== owner.userId) return failure({ message: "Not signed in any more" });
+
     const { data, error, count } = await supabase
       .from(tables[owner.type])
       .select("*", { count: "exact" })
@@ -75,7 +81,8 @@ const loadAll = async (owner: Owner): Promise<{ data: Reading[] } | ReturnType<t
       .order("recorded_at", { ascending: false })
       // Readings with the same time need a fixed order, or one could fall between two parts.
       .order("id")
-      .range(readings.length, readings.length + PAGE_SIZE - 1);
+      .range(readings.length, readings.length + PAGE_SIZE - 1)
+      .setHeader("Authorization", `Bearer ${auth.session.access_token}`);
     if (error) return failure(error);
     // A reading added or deleted meanwhile, on another device, moves the others. Start again.
     if (total !== null && count !== total) return loadAll(owner);
@@ -114,8 +121,7 @@ export const accountReadingsApi = createApi({
       queryFn: ({ type, userId, id, input }) =>
         withinLimit(async (signal) => {
           const values = {
-            ...input,
-            notes: cleanNotes(input.notes),
+            ...cleanNotes(input),
             recorded_at: input.recorded_at ?? new Date().toISOString(),
           };
           const { data, error } = await supabase
@@ -150,7 +156,7 @@ export const accountReadingsApi = createApi({
         withinLimit(async (signal) => {
           const { data, error } = await supabase
             .from(tables[type])
-            .update({ ...changes, notes: cleanNotes(changes.notes) })
+            .update(cleanNotes(changes))
             .eq("id", id)
             .eq("user_id", userId)
             .select()
@@ -201,7 +207,7 @@ export const accountReadingsApi = createApi({
               id: reading.id,
               systolic_pressure: reading.systolic_pressure,
               diastolic_pressure: reading.diastolic_pressure,
-              notes: cleanNotes(reading.notes),
+              notes: cleanNotes(reading).notes,
               tags: reading.tags ?? null,
               user_id: userId,
               recorded_at: reading.recorded_at,
@@ -241,9 +247,7 @@ const showOnceSaved = async <Saved>(
   }
   dispatch(
     accountReadingsApi.util.updateQueryData("list", owner, (readings) =>
-      change(readings, saved).sort(
-        (a, b) => Date.parse(b.recorded_at) - Date.parse(a.recorded_at),
-      ),
+      newestFirst(change(readings, saved)),
     ),
   );
 };

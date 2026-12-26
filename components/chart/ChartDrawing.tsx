@@ -1,28 +1,7 @@
 import type { ReactNode } from "react";
 import type { ChartLayout } from "@/utils/chartLayout";
 import type { ChartPoint, ChartSeries } from "@/utils/chartSeries";
-import type { ValueField } from "@/utils/measurementTypes";
-
-export interface ChartColors {
-  lines: Record<ValueField, string>;
-  /** What the chart is drawn on. */
-  surface: string;
-  text: string;
-  grid: string;
-}
-
-/** Text takes the colour around it, which also works with forced colours. */
-export const screenColors: ChartColors = {
-  lines: {
-    systolic_pressure: "hsl(var(--chart-1))",
-    diastolic_pressure: "hsl(var(--chart-2))",
-    weight: "hsl(var(--chart-3))",
-    temperature: "hsl(var(--chart-4))",
-  },
-  surface: "hsl(var(--card))",
-  text: "currentColor",
-  grid: "hsl(var(--border))",
-};
+import { screenColors, type ChartColors, type ValueField } from "@/utils/measurementTypes";
 
 /** The space a dot needs to be told apart from the next one. */
 const DOT_SPACE = 9;

@@ -5,11 +5,14 @@ import Link from "next/link";
 import { Settings } from "lucide-react";
 import { GuestReadingsOffer } from "@/components/guest/GuestReadingsOffer";
 import { AddBar } from "@/components/reading/AddBar";
-import { ReadingPanelProvider } from "@/components/reading/ReadingPanelProvider";
+import { ReadingPanelProvider, useReadingPanel } from "@/components/reading/ReadingPanelProvider";
 import { Footer } from "@/components/shared/Footer";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useAuth } from "@/hooks/useAuth";
 import { usePagePath } from "@/hooks/usePagePath";
+
+/** Where the panel for readings leaves a message when signing out interrupted it. */
+const NoticePlace = () => <div ref={useReadingPanel().setNoticePlace} />;
 
 /** What is on every screen: the name, the tabs, the way to Settings and the way to add a reading. */
 export const AppFrame = ({ children }: { children: ReactNode }) => {
@@ -72,6 +75,7 @@ export const AppFrame = ({ children }: { children: ReactNode }) => {
             </nav>
           </div>
         </header>
+        <NoticePlace />
         <GuestReadingsOffer />
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-5">{children}</main>
         <Footer />

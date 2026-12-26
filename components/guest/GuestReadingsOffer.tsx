@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useReadingPanel } from "@/components/reading/ReadingPanelProvider";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useFocusReturn } from "@/hooks/useFocusReturn";
@@ -20,11 +21,13 @@ import { useGuestReadingsMove } from "@/hooks/useGuestReadings";
 export const GuestReadingsOffer = () => {
   const { t } = useLocale();
   const { step, count, email, isMoving, result, move, decline, askAgain } = useGuestReadingsMove();
+  // Someone who was signed out while entering a reading first gets that back.
+  const isAsking = !useReadingPanel().isOpen && step === "ask";
   const reminderButton = useRef<HTMLButtonElement>(null);
   const words = t.guestReadings;
 
   // The reminder takes the question's place, and the sign-in form it followed is gone.
-  useFocusReturn(step === "ask", () => reminderButton.current);
+  useFocusReturn(isAsking, () => reminderButton.current);
 
   const handleMove = async () => {
     const outcome = await move();
@@ -54,6 +57,8 @@ export const GuestReadingsOffer = () => {
       </div>
     );
   }
+
+  if (!isAsking) return null;
 
   const problems = result && [
     result.failed > 0 && words.failed(result.failed),

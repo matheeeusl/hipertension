@@ -15,7 +15,8 @@ import {
   type ChartSeries,
 } from "@/utils/chartSeries";
 import { formatMoment } from "@/utils/formatDate";
-import { ChartDrawing, LineSample, Mark, SAMPLE_HEIGHT, SAMPLE_WIDTH, screenColors } from "./ChartDrawing";
+import { screenColors } from "@/utils/measurementTypes";
+import { ChartDrawing, LineSample, Mark, SAMPLE_HEIGHT, SAMPLE_WIDTH } from "./ChartDrawing";
 
 /** Charts that are pointed at together, each at its reading nearest to the same time. */
 interface LinkedCharts {

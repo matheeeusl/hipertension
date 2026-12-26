@@ -4,8 +4,7 @@ import { ArrowDownCircle, CircleAlert, CircleCheck, TriangleAlert, type LucideIc
 import { useLocale } from "@/contexts/LocaleContext";
 import { cn } from "@/lib/utils";
 import type { Translations } from "@/locales/en";
-import { categoryColors } from "@/utils/categoryColors";
-import type { Category } from "@/utils/measurementTypes";
+import { categoryColors, type Category } from "@/utils/measurementTypes";
 
 const icons: Record<Category, LucideIcon> = {
   crisis: TriangleAlert,
@@ -25,7 +24,7 @@ const icons: Record<Category, LucideIcon> = {
 
 /** "Normal" is the only category that both types have, and it is the same word. */
 export const categoryName = (category: Category, t: Translations): string =>
-  ({ ...t.temperature.categories, ...t.history.categories })[category];
+  ({ ...t.temperature.categories, ...t.bloodPressure.categories })[category];
 
 /** A category in its colour, with its name and an icon so that colour is never the only sign. */
 export const CategoryLabel = ({ category, className }: { category: Category; className?: string }) => {

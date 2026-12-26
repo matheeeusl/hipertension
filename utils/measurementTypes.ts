@@ -1,5 +1,6 @@
 /**
- * The rules of each measurement type: limits, decimals, units and conversions.
+ * The rules of each measurement type: limits, decimals, units, conversions,
+ * categories and colours.
  * Values are named after their database columns and stored in °C, kg and mmHg.
  * "Text" is what a person types or sees in a field, in the unit they chose.
  */
@@ -158,6 +159,10 @@ export const valueText = (
 ): string =>
   valueFields[type].map((field) => toFieldText(field, valueOf(reading, field), unit)).join("/");
 
+/** The unit that goes with `valueText`. */
+export const typeUnit = (type: MeasurementType, unit: TemperatureUnit = "C"): string =>
+  unitLabel(valueFields[type][0], unit);
+
 /** The fewest whole days without a reading, between two readings, that are pointed out. */
 export const gapLength: Record<MeasurementType, number> = {
   bloodPressure: 2,
@@ -296,4 +301,59 @@ export const categoryScale = (field: ScaleField, unit: TemperatureUnit = "C"): C
       from: index === 0 ? start : inFahrenheit ? firstFahrenheit(from) : from,
     })),
   };
+};
+
+/** The text colour of each category. Several share one: always show its name too. */
+export const categoryColors: Record<Category, string> = {
+  crisis: "text-critical",
+  stage2: "text-critical",
+  stage1: "text-serious",
+  elevated: "text-warning",
+  normal: "text-good",
+  low: "text-cool",
+  lowSevere: "text-cool",
+  hyperthermia: "text-critical",
+  highFever: "text-critical",
+  fever: "text-serious",
+  lowGradeFever: "text-warning",
+  belowNormal: "text-cool",
+  hypothermia: "text-cool",
+};
+
+/** The colours of a chart: one for each value's line, and what is around them. */
+export interface ChartColors {
+  lines: Record<ValueField, string>;
+  /** What the chart is drawn on. */
+  surface: string;
+  text: string;
+  grid: string;
+}
+
+/** Follows the theme in app/globals.css. Text takes the colour around it, which also works with forced colours. */
+export const screenColors: ChartColors = {
+  lines: {
+    systolic_pressure: "hsl(var(--chart-1))",
+    diastolic_pressure: "hsl(var(--chart-2))",
+    weight: "hsl(var(--chart-3))",
+    temperature: "hsl(var(--chart-4))",
+  },
+  surface: "hsl(var(--card))",
+  text: "currentColor",
+  grid: "hsl(var(--border))",
+};
+
+/**
+ * On white paper, whatever the theme. Written out, because page styles don't reach
+ * an exported picture: the lines are the light theme's --chart-1 to 4 in app/globals.css.
+ */
+export const paperColors: ChartColors = {
+  lines: {
+    systolic_pressure: "hsl(214, 72%, 43.1%)",
+    diastolic_pressure: "hsl(17, 76%, 42.7%)",
+    weight: "hsl(167, 100%, 24.5%)",
+    temperature: "hsl(40, 100%, 28%)",
+  },
+  surface: "#fff",
+  text: "#333",
+  grid: "#ccc",
 };

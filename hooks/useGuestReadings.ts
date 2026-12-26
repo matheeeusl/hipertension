@@ -4,7 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useSaveExistingReading } from "@/api/accountReadings";
 import { useAuth } from "@/hooks/useAuth";
 import { BloodPressure } from "@/interfaces/BloodPressure";
-import type { ReadingChanges, ReadingDestination } from "@/interfaces/Reading";
+import type { ReadingDestination } from "@/interfaces/Reading";
+import { cleanNotes, newestFirst } from "@/utils/readingChanges";
 
 /**
  * Guest readings, from the first save to the move to an account. They live in
@@ -57,13 +58,6 @@ const storeReadings = (readings: BloodPressure[]) =>
 const removeReading = (id: string) =>
   storeReadings(storedReadings().filter((reading) => reading.id !== id));
 
-/** Newest first, whatever order they were recorded in. */
-const inOrder = (readings: BloodPressure[]) =>
-  readings.sort((a, b) => Date.parse(b.recorded_at) - Date.parse(a.recorded_at));
-
-const cleanNotes = ({ notes, ...rest }: ReadingChanges): ReadingChanges =>
-  notes === undefined ? rest : { ...rest, notes: notes?.trim() ? notes : null };
-
 /** The way for a guest to record and change readings: in this tab, blood pressure only. */
 export const guestDestination: ReadingDestination = {
   place: "tab",
@@ -78,11 +72,11 @@ export const guestDestination: ReadingDestination = {
       created_at: now,
       updated_at: now,
     } as BloodPressure;
-    storeReadings(inOrder([reading, ...storedReadings().filter((other) => other.id !== id)]));
+    storeReadings(newestFirst([reading, ...storedReadings().filter((other) => other.id !== id)]));
   },
   edit: async (_type, id, changes) =>
     storeReadings(
-      inOrder(
+      newestFirst(
         storedReadings().map((reading) =>
           reading.id === id
             ? { ...reading, ...cleanNotes(changes), updated_at: new Date().toISOString() }

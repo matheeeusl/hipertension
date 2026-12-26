@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import { useFocusReturn } from "@/hooks/useFocusReturn";
+import { usePagePath } from "@/hooks/usePagePath";
 import { useToday } from "@/hooks/useToday";
 import { useVisibleArea } from "@/hooks/useVisibleArea";
 import type { Reading, ReadingChanges, ReadingDestination } from "@/interfaces/Reading";
@@ -24,6 +25,7 @@ import {
   NOTES_MAX_LENGTH,
   toFieldText,
   toStoredValue,
+  typeUnit,
   unitLabel,
   valueFields,
   valueLimits,
@@ -127,17 +129,52 @@ interface Props {
   type: MeasurementType;
   /** The reading to edit. Without it, the panel adds one. */
   reading?: Reading;
+  /**
+   * The person was signed out by the server. Nothing that was entered shows until it
+   * is false again, only a message in `noticePlace` if there is something to come back to.
+   */
+  isInterrupted: boolean;
+  noticePlace: HTMLElement | null;
   onAdded?: (type: MeasurementType) => void;
   onClose: () => void;
   /** Where the keyboard goes afterwards if the place it came from is gone. */
   returnTo: () => HTMLElement | null | undefined;
 }
 
+/** Says that signing in again brings back what wasn't confirmed. Never says what that is. */
+const InterruptedNotice = ({ text, onDiscard }: { text: string; onDiscard: () => void }) => {
+  const { t } = useLocale();
+  const notice = useRef<HTMLDivElement>(null);
+  const path = usePagePath();
+  // The page may be scrolled, and the sign-in form then takes its place.
+  useEffect(() => {
+    // Not returned: some browsers give a promise, which React would call as a clean-up.
+    notice.current?.scrollIntoView?.({ block: "nearest" });
+  }, [path]);
+  return (
+    // The margin is the height of the header, which stays on top.
+    <div ref={notice} className="scroll-mt-28 border-b bg-card">
+      <div className="mx-auto max-w-4xl px-4 pb-1 pt-3">
+        <p role="alert">{text}</p>
+        <button
+          type="button"
+          onClick={onDiscard}
+          className="min-h-11 font-semibold text-primary underline underline-offset-4"
+        >
+          {t.panel.discard}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 /** Adds, edits or deletes one reading of any type. Mount it to open it. */
 export const ReadingPanel = ({
   destination,
   type: startType,
   reading,
+  isInterrupted,
+  noticePlace,
   onAdded,
   onClose,
   returnTo,
@@ -170,7 +207,7 @@ export const ReadingPanel = ({
   const triedTypes = useRef(new Set<MeasurementType>());
   const triedChanges = useRef(new Set<keyof ReadingChanges>());
 
-  useFocusReturn(true, returnTo);
+  useFocusReturn(!isInterrupted, returnTo);
   useFocusReturn(question !== undefined);
 
   // The panel gets lower when the keyboard opens, which can hide the field being typed in.
@@ -183,7 +220,7 @@ export const ReadingPanel = ({
   const failureMessage = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (failed) failureMessage.current?.scrollIntoView?.({ block: "nearest" });
-  }, [failed]);
+  }, [failed, isInterrupted]);
 
   const fields: Field[] = [...valueFields[type], "recorded_at", "notes"];
 
@@ -213,6 +250,17 @@ export const ReadingPanel = ({
     Object.entries(draft.values).some(
       ([field, text]) => text !== (initial.values[field as ValueField] ?? ""),
     );
+
+  const hasNothingToLose = !isTouched && !busy && !failed;
+  useEffect(() => {
+    if (!isInterrupted) return;
+    if (hasNothingToLose) onClose();
+    setQuestion(undefined);
+    // The reading was taken before this, not when the person is back.
+    setFirstTried((at) => at ?? new Date().toISOString());
+    // Only what was true when it happened matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInterrupted]);
 
   const add = async () => {
     const at = firstTried ?? new Date().toISOString();
@@ -340,6 +388,17 @@ export const ReadingPanel = ({
           : t.panel.addFailed);
   const category = reading && categoryOf(type, reading);
 
+  if (isInterrupted) {
+    if (hasNothingToLose || !noticePlace) return null;
+    const text =
+      busy === "deleting" || failed === "delete"
+        ? t.panel.interruptedDelete
+        : reading
+          ? t.panel.interruptedEdit
+          : t.panel.interruptedAdd;
+    return createPortal(<InterruptedNotice text={text} onDiscard={onClose} />, noticePlace);
+  }
+
   return (
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
@@ -379,7 +438,7 @@ export const ReadingPanel = ({
             <Dialog.Description className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
               <span>{formatMoment(Date.parse(reading.recorded_at), today, locale)}</span>{" "}
               <span>
-                {valueText(type, reading, unit)} {unitLabel(valueFields[type][0], unit)}
+                {valueText(type, reading, unit)} {typeUnit(type, unit)}
               </span>{" "}
               {category && <CategoryLabel category={category} />}
             </Dialog.Description>
