@@ -10,7 +10,7 @@ import {
 import { BloodPressureChartData } from "@/interfaces/BloodPressure";
 import { WeightChartData } from "@/interfaces/Weight";
 import { TemperatureChartData } from "@/interfaces/Temperature";
-import { celsiusToFahrenheit } from "@/utils/measurementsChart";
+import { celsiusToFahrenheit } from "@/utils/measurementTypes";
 
 type OffscreenChartProps =
   | { type: "bp"; chartData: BloodPressureChartData[] }

@@ -229,33 +229,37 @@ hooks/
 interfaces/             # TypeScript interfaces (BloodPressure, Weight, Temperature)
 locales/                # EN and PT-BR translation strings
 store/                  # Redux store (all API slices)
-tests/                  # Screen tests
+tests/                  # Screen tests, and measurement type rules tested directly
   support/              # Supabase stand-in, app renderer and test setup
 utils/
   supabaseClientBrowser.ts  # Browser Supabase client (anon key + RLS)
   bpCategory.ts             # BP category classification
   temperatureCategory.ts    # Temperature category classification
   chart.ts                  # BP data transformation
-  measurementsChart.ts      # Weight & temperature data transformation + °C ↔ °F conversion
+  measurementsChart.ts      # Weight & temperature data transformation
+  measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion
+  readingSchema.ts          # Form checks and messages for values and notes
   formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
 ```
 
 ## Validation Rules
 
+The rules live in `utils/measurementTypes.ts` and apply to both adding and editing. Decimals can be typed with a comma or a dot.
+
 **Blood Pressure**
 
-- **Systolic**: 70–300 mmHg
-- **Diastolic**: 40–200 mmHg
+- **Systolic**: 70–300 mmHg, whole numbers
+- **Diastolic**: 40–200 mmHg, whole numbers
 - **Notes**: optional, max 240 characters
 
 **Weight**
 
-- **Weight**: 20–300 kg (decimals accepted, e.g. 70.5)
+- **Weight**: 20–300 kg, up to two decimals (e.g. 70.5)
 - **Notes**: optional, max 240 characters
 
 **Temperature**
 
-- **Temperature**: valid numeric value within physiological range
+- **Temperature**: 34–42 °C (93.2–107.6 °F), up to one decimal
 - **Notes**: optional, max 240 characters
 
 ## BP Categories (ACC/AHA 2017)

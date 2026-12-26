@@ -27,17 +27,21 @@ export const en = {
     savingButton: "Saving...",
     successMessage: "Blood pressure reading saved successfully!",
     errorMessage: "Failed to save reading",
-    validation: {
-      systolicNumbers: "Systolic pressure must contain only numbers",
-      systolicMin: "Systolic pressure must have at least 2 digits",
-      systolicMax: "Systolic pressure must have at most 3 digits",
-      systolicRange: "Systolic pressure must be between 70 and 300",
-      diastolicNumbers: "Diastolic pressure must contain only numbers",
-      diastolicMin: "Diastolic pressure must have at least 2 digits",
-      diastolicMax: "Diastolic pressure must have at most 3 digits",
-      diastolicRange: "Diastolic pressure must be between 40 and 200",
-      notesMax: "Notes must be at most 240 characters",
+  },
+  validation: {
+    names: {
+      systolic_pressure: "Systolic pressure",
+      diastolic_pressure: "Diastolic pressure",
+      weight: "Weight",
+      temperature: "Temperature",
     },
+    number: (name: string, decimals: number) =>
+      decimals === 0
+        ? `${name} must be a whole number`
+        : `${name} must be a number with up to ${decimals} ${decimals === 1 ? "decimal" : "decimals"}`,
+    range: (name: string, min: number, max: number, unit: string) =>
+      `${name} must be between ${min} and ${max} ${unit}`,
+    notesMax: (max: number) => `Notes must be at most ${max} characters`,
   },
   graph: {
     title: "Monitoring",
@@ -149,12 +153,6 @@ export const en = {
     loading: "Loading readings...",
     loadError: "Error loading readings",
     graphTitle: "Weight",
-    validation: {
-      weightNumbers: "Weight must be a valid number (e.g. 70 or 70.5)",
-      weightMin: "Weight must have at least 1 digit",
-      weightRange: "Weight must be between 20 and 300 kg",
-      notesMax: "Notes must be at most 240 characters",
-    },
   },
   temperature: {
     title: "Record Temperature",
@@ -200,11 +198,6 @@ export const en = {
       fever: "Fever",
       highFever: "High Fever",
       hyperthermia: "Hyperthermia",
-    },
-    validation: {
-      tempNumbers: "Temperature must be a valid number (e.g. 37 or 37.5)",
-      tempRange: "Temperature out of valid range",
-      notesMax: "Notes must be at most 240 characters",
     },
   },
   nav: {

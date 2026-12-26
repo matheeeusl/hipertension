@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { useLocale } from "@/contexts/LocaleContext";
 import { formatDate } from "@/utils/formatDate";
+import { NOTES_MAX_LENGTH, changedValue, toFieldText, unitLabel } from "@/utils/measurementTypes";
+import { notesSchema, valueSchema } from "@/utils/readingSchema";
 import { useWeight } from "@/hooks/useWeight";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -40,23 +42,15 @@ export const WeightTableRow = ({ reading, onDelete, userId }: Props) => {
   const { t, locale } = useLocale();
   const { updateReading, isUpdating } = useWeight(userId ?? "");
 
+  const displayWeight = `${toFieldText("weight", reading.weight)} ${unitLabel("weight")}`;
+
   const EditSchema = useMemo(
     () =>
       z.object({
-        weight: z
-          .string()
-          .regex(/^\d+([.,]\d+)?$/, t.weight.validation.weightNumbers)
-          .min(1, t.weight.validation.weightMin)
-          .refine(
-            (val) => {
-              const n = parseFloat(val.replace(",", "."));
-              return n >= 20 && n <= 300;
-            },
-            t.weight.validation.weightRange,
-          ),
-        notes: z.string().max(240, t.weight.validation.notesMax).optional(),
+        weight: valueSchema(t, "weight", { stored: reading.weight }),
+        notes: notesSchema(t),
       }),
-    [t],
+    [t, reading.weight],
   );
 
   const resolver: Resolver<EditFormData> = useCallback(
@@ -72,14 +66,16 @@ export const WeightTableRow = ({ reading, onDelete, userId }: Props) => {
   };
 
   const startEditing = () => {
-    reset({ weight: reading.weight.toFixed(2), notes: reading.notes ?? "" });
+    reset({ weight: toFieldText("weight", reading.weight), notes: reading.notes ?? "" });
     setIsEditing(true);
   };
 
   const onSubmit: SubmitHandler<EditFormData> = async (data) => {
     try {
-      const weight = parseFloat(data.weight.replace(",", "."));
-      await updateReading(reading.id, { weight, notes: data.notes });
+      await updateReading(reading.id, {
+        ...changedValue("weight", data.weight, reading.weight),
+        notes: data.notes,
+      });
       toast.success(t.weight.editSuccess);
       setIsEditing(false);
     } catch {
@@ -90,7 +86,7 @@ export const WeightTableRow = ({ reading, onDelete, userId }: Props) => {
   return (
     <>
       <TableRow className="cursor-pointer" onClick={() => setOpen(true)}>
-        <TableCell className="font-medium">{reading.weight.toFixed(2)} kg</TableCell>
+        <TableCell className="font-medium">{displayWeight}</TableCell>
         <TableCell className="text-sm">
           {formatDate(reading.recorded_at, "MMM dd, yyyy HH:mm", locale)}
         </TableCell>
@@ -142,7 +138,7 @@ export const WeightTableRow = ({ reading, onDelete, userId }: Props) => {
                   <Input
                     id="edit-notes"
                     type="text"
-                    maxLength={240}
+                    maxLength={NOTES_MAX_LENGTH}
                     placeholder={t.weight.notesPlaceholder}
                     className={cn(errors.notes && "border-red-500")}
                     {...register("notes")}
@@ -166,7 +162,7 @@ export const WeightTableRow = ({ reading, onDelete, userId }: Props) => {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center justify-between pr-6">
-                  <span>{reading.weight.toFixed(2)} kg</span>
+                  <span>{displayWeight}</span>
                   {userId && (
                     <Button variant="outline" size="sm" onClick={startEditing} className="gap-1.5">
                       <Pencil className="h-3.5 w-3.5" />
