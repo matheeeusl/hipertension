@@ -162,11 +162,27 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Trying It With Made-up Readings
+
+```bash
+pnpm dev:local
+```
+
+Needs Docker. It starts a local Supabase and opens the app on [http://localhost:3001](http://localhost:3001), without using the project in your `.env`. Stop `pnpm dev` first, because both write to `.next`.
+
+Sign in with password `local-only`:
+
+- `demo@example.com` has four months of readings, with skipped days and weeks
+- `empty@example.com` has none
+
+Readings are dated from the day they were created. `pnpm dev:local --reset` deletes local changes and dates them from today again. `pnpm exec supabase stop` stops the local Supabase.
+
 ## Scripts
 
 | Command           | Description                         |
 | ----------------- | ----------------------------------- |
 | `pnpm dev`        | Start dev server with Turbopack     |
+| `pnpm dev:local`  | Start with made-up local readings   |
 | `pnpm build`      | Build static export to `./out`      |
 | `pnpm lint`       | Run ESLint                          |
 | `pnpm test`       | Run all tests once                  |
