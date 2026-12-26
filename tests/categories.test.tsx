@@ -29,10 +29,10 @@ const words = {
     add: "Adicionar medição",
     save: "Salvar medição",
     stage2: "Estágio 2",
-    lowGradeFever: "Febre Baixa",
+    lowGradeFever: "Febre baixa",
     export: "Exportar",
     csv: "Exportar como CSV",
-    lowCategories: /categorias Baixa e Baixa \(Severa\) são do próprio aplicativo/,
+    lowCategories: /categorias Baixa e Baixa \(severa\) são do próprio aplicativo/,
   },
 };
 

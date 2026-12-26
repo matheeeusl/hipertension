@@ -97,7 +97,7 @@ export const LatestReading = ({ type, readings }: Props) => {
         <p className="text-muted-foreground">
           {formatAge(latest.recorded_at, today, locale)}, {formatTime(latest.recorded_at)}
         </p>
-        <p className="whitespace-nowrap text-[clamp(4rem,23vw,7rem)] font-bold leading-[1.05] tracking-tight tabular-nums">
+        <p className="whitespace-nowrap text-[min(23vw,7rem)] font-bold leading-[1.05] tracking-tight tabular-nums md:text-[min(11vw,7rem)]">
           {valueText(type, latest, unit)}
         </p>{" "}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-lg">

@@ -218,7 +218,7 @@ describe("in Portuguese and °F", () => {
 
     const link = await card("Temperatura");
     expect(link).toHaveAccessibleName("Temperatura: 97.9 °F, Normal, Ontem");
-    expect(described(link)).toBe("2 medições nos últimos 30 dias, a primeira 99.5 °F");
+    expect(described(link)).toBe("2 medições nos últimos 30 dias, a primeira de 99.5 °F");
     expect(screen.getByRole("button", { name: "Adicionar a primeira: Peso" })).toBeVisible();
   });
 });

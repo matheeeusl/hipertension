@@ -1,6 +1,6 @@
 # Health Tracker
 
-A full-stack web application for tracking and visualizing blood pressure, weight, and body temperature readings over time.
+A website for recording blood pressure, weight and temperature readings, and following them over time. It works on phones and computers.
 
 ## Tech Stack
 
@@ -11,41 +11,42 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 - **State Management**: Redux Toolkit + RTK Query
 - **UI**: Tailwind CSS + shadcn/ui + Radix UI
 - **Charts**: Plain SVG
-- **Forms**: React Hook Form + Zod
+- **Sign-in form**: React Hook Form + Zod
 - **Notifications**: Sonner
 
-## Features
+## Screens
 
-- Email/password authentication with sign up and sign in
-- "Add a reading" at the bottom of every screen opens one panel for blood pressure, weight (kg) and temperature (°C / °F), with the time and optional notes (max 240 characters). Guests can add blood pressure only
-- The time starts as now and can be changed, but can't be in the future
-- If saving fails or gets no answer, the panel keeps what was typed. Saving again never adds a reading twice
-- A chart on every type page with exact values by pointer, touch or keyboard, and dotted lines across days without readings
-- Compare: the chosen types on the same dates, stacked or overlaid
-- A page per type: the latest reading as a huge number, with its age, its place on a scale of categories and a comparison with the 30-day average, then a history by day for the last 7, 30 or 90 days or all readings, with a note where days were skipped (2 or more for blood pressure, 7 or more for the others)
-- Tap a reading in the list to edit or delete it in the same panel
-- Full CRUD for blood pressure, weight, and temperature readings
-- BP category classification based on 2017 ACC/AHA guidelines; the two low categories are the app's own
-- Temperature category classification (hypothermia → hyperthermia)
-- Toast notifications for all operations
-- Without an account: the blood pressure page and Settings. Readings are kept only in the browser tab, which the page says, and are lost when it closes. If the browser blocks storage, saving says so and keeps what was typed
-- After signing in, guest readings are added to the account only if the person confirms; any that fail can be retried without duplicates
-- Settings for language (EN / PT-BR), theme (device, light or dark) and temperature unit (°C / °F), remembered on the device. A first visit uses the browser's language, the device's theme and °C
-- Dynamic page titles per route
-- The published pages contain the frame and placeholders; a bad connection shows a message and "Try again"
+- **Overview** (`/`): the latest blood pressure, weight and temperature as large numbers, each with its age, its category and a 30-day trend. Tap one to open its page.
+- **Blood pressure, Weight and Temperature**: one page each.
+  - The latest reading, how it compares with the 30-day average and, except for weight, where it falls on a scale of categories.
+  - A chart and a history by day of the last 7, 30 or 90 days, or of all readings. Point at the chart, touch it or use the arrow keys for exact values.
+  - Skipped days show as dotted lines in the chart and as a note in the history: from 2 days for blood pressure and from 7 for the others.
+  - Export the chosen period as CSV, or as PDF with its chart.
+- **Compare**: the chosen types on the same dates, in stacked charts or overlaid in one.
+- **Settings**: language (English or Brazilian Portuguese), theme (device, light or dark), temperature unit (°C or °F) and signing out. The first three are remembered on the device. A first visit uses the browser's language, the device's theme and °C.
+- **Sign in** (`/` for someone who isn't signed in): sign in or create an account with an email and password, or continue without one.
 
-## Routes
+**Add a reading**, at the bottom of every screen except the sign-in form, opens a panel for any type, with the time and optional notes. Tap a reading in a history to edit or delete it in the same panel. If saving fails or gets no answer, the panel keeps what was typed, and saving again never adds a reading twice.
 
-| Route           | Access        | Description                                                      |
-| --------------- | ------------- | ---------------------------------------------------------------- |
-| `/`             | Public        | Overview, or the sign-in form for someone who isn't signed in    |
-| `/pressure`     | Public        | Blood pressure; a guest's readings stay in the browser tab       |
-| `/weight`       | Authenticated | Weight                                                           |
-| `/temperature`  | Authenticated | Temperature                                                      |
-| `/compare`      | Authenticated | Measurement types together: stacked charts, or overlaid in one    |
-| `/settings`     | Public        | Language, theme, temperature unit and sign out                   |
-| `/dashboard`    | Public        | Old address, leads to `/`                                        |
-| `/measure`      | Public        | Old address, leads to `/pressure`                                |
+**Without an account**, a person can use the blood pressure page and Settings. Readings are kept only in that browser tab and are lost when it closes, which the page says. After signing in, the app asks before adding them to the account. Any that fail can be tried again without duplicates.
+
+The published pages contain the frame and placeholders, so something shows at once. A bad connection shows a message and "Try again".
+
+## Addresses
+
+| Address        | Who           | What it shows                                                 |
+| -------------- | ------------- | ------------------------------------------------------------- |
+| `/`            | Everyone      | Overview, or the sign-in form for someone who isn't signed in |
+| `/pressure`    | Everyone      | Blood pressure. A guest's readings stay in the browser tab    |
+| `/weight`      | Signed in     | Weight                                                        |
+| `/temperature` | Signed in     | Temperature                                                   |
+| `/compare`     | Signed in     | Measurement types together                                    |
+| `/settings`    | Everyone      | Settings                                                      |
+| `/dashboard`   | Everyone      | Old address, leads to `/`                                     |
+| `/measure`     | Everyone      | Old address, leads to `/pressure`                             |
+| Anything else  | Everyone      | A page that says it wasn't found and leads to `/`             |
+
+A page for signed-in people leads anyone else to the sign-in form.
 
 ## Getting Started
 
@@ -56,6 +57,8 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 
 ### Supabase Setup
 
+Run the SQL of steps 1 and 2 in the project's SQL Editor. It gives the tables that `supabase/migrations` describes.
+
 **1. Create the tables**
 
 ```sql
@@ -65,6 +68,7 @@ create table blood_pressure_readings (
   systolic_pressure integer not null,
   diastolic_pressure integer not null,
   notes text,
+  tags text[],
   recorded_at timestamptz default now(),
   created_at timestamptz default now(),
   updated_at timestamptz default now()
@@ -91,9 +95,15 @@ create table temperature_readings (
 );
 ```
 
-**2. Enable Row Level Security**
+`tags` isn't shown in the app, but adding guest readings to an account sends it, and fails without it.
+
+**2. Allow each person their own readings**
 
 ```sql
+grant select, insert, update, delete
+on blood_pressure_readings, weight_readings, temperature_readings
+to authenticated;
+
 alter table blood_pressure_readings enable row level security;
 
 create policy "Users can manage their own readings"
@@ -116,16 +126,15 @@ using (auth.uid()::text = user_id)
 with check (auth.uid()::text = user_id);
 ```
 
-With RLS enabled:
+The `grant` lets signed-in people use the tables at all. Supabase no longer does that by itself for new tables. Row Level Security (RLS) then limits each person to their own readings. Without a session, the anon key gives access to no readings.
 
-- Direct access via **anon key without a session** → blocked
-- Access via **authenticated Supabase session** → allowed for own data only
+The tables, constraints and access rules are the same as in the migrations. The migrations grant more: every privilege, and to `anon` and `service_role` too. The app needs only the ones above.
 
-**3. Enable Email Auth**
+**3. Turn on email sign-in**
 
-Supabase Dashboard → Authentication → Providers → Email → enable.
+In the Supabase Dashboard, go to **Authentication → Providers → Email** and enable it. To skip the confirmation email during development, disable **Confirm email** there.
 
-To skip email confirmation during development, disable **Confirm email** in the same settings.
+In **Authentication → URL Configuration**, set **Site URL** to the address of the app. The link in the confirmation email leads there. To use another address, set `NEXT_PUBLIC_SITE_URL` when building and add it to **Redirect URLs**.
 
 ### Installation
 
@@ -140,9 +149,10 @@ Copy `.env.example` to `.env.local` and fill in your values:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=<your-supabase-url>       # Settings > API > Project URL
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>      # Settings > API > anon / publishable
+NEXT_PUBLIC_SITE_URL=<address-of-the-app>          # Optional: where the confirmation email leads
 ```
 
-> The app talks to Supabase directly from the browser using the anon key. Row Level Security (RLS) ensures each user can only access their own data. No server-side secret key is needed.
+> The app talks to Supabase directly from the browser using the anon key. RLS lets each person reach only their own readings. No server-side secret key is needed.
 
 ### Running Locally
 
@@ -213,6 +223,7 @@ app/
   page.tsx              # Overview, or sign-in
   pressure/ weight/ temperature/ compare/ settings/  # The other pages
   dashboard/ measure/   # Old addresses that lead to the new pages
+  not-found.tsx         # Any other address
 api/
   accountReadings.ts    # Account readings: loads, adds, edits and deletes readings of any type (RTK Query)
 components/
@@ -224,11 +235,11 @@ components/
   nav/                  # AppFrame (name, tabs, Settings, Add bar)
   overview/             # Overview: a card with the latest reading and 30-day trend of each type
   reading/              # The panel that adds, edits and deletes a reading of any type (ReadingPanel, ReadingPanelProvider, AddBar)
-  shared/               # Reusable primitives (ChoiceGroup: one answer out of a few, LanguageChoice, PageState: loading, connection error or content; CategoryLabel,
-  |                     #   TypePage, ConfirmDialog, …)
+  shared/               # Reusable parts (TypePage, PageState: loading, connection error or content; ChoiceGroup: one answer out of a few, ExportMenu,
+  |                     #   CategoryLabel, ConfirmDialog, Toasts, …)
   type/                 # Top of a type page: LatestReading, CategoryScale
   ui/                   # UI primitives (shadcn/ui)
-  wrapper/              # Redux Provider wrapper
+  wrapper/              # The providers around the whole app
 contexts/
   AuthContext.tsx             # Who is signed in
   LocaleContext.tsx           # Chosen language and its words

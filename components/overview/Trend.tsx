@@ -34,7 +34,7 @@ export const Trend = ({ series, dates, id }: Props) => {
   );
 
   return (
-    <div ref={box} style={{ height: HEIGHT }}>
+    <div ref={box} style={{ minHeight: HEIGHT }} className="[&>svg]:block">
       {count === 0 && (
         <p id={id} className="pt-3 text-sm text-muted-foreground">
           {t.period.none["30days"]}

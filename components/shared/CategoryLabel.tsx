@@ -34,12 +34,12 @@ export const CategoryLabel = ({ category, className }: { category: Category; cla
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium",
+        "inline-flex items-center gap-1 text-sm font-medium [overflow-wrap:anywhere]",
         categoryColors[category],
         className,
       )}
     >
-      <Icon className="size-[1.1em]" aria-hidden />
+      <Icon className="size-[1.1em] shrink-0" aria-hidden />
       {categoryName(category, t)}
     </span>
   );

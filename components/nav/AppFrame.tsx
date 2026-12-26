@@ -39,7 +39,7 @@ export const AppFrame = ({ children }: { children: ReactNode }) => {
   return (
     <ReadingPanelProvider>
       <div className="flex min-h-dvh flex-col">
-        <title>{page ? `${page.label} | ${t.appName}` : t.appName}</title>
+        {page && <title>{`${page.label} | ${t.appName}`}</title>}
         <header className="sticky top-0 z-20 border-b bg-background">
           <div className="mx-auto max-w-4xl px-4">
             <div className="flex items-center justify-between pt-2">
@@ -55,7 +55,7 @@ export const AppFrame = ({ children }: { children: ReactNode }) => {
             </div>
             <nav
               aria-label={t.nav.label}
-              className={`-mx-4 flex overflow-x-auto px-4 text-[13px] min-[360px]:text-[15px] ${
+              className={`-mx-4 flex overflow-x-auto px-4 text-[0.8125rem] min-[360px]:text-[0.9375rem] ${
                 status === "signedOut" ? "gap-6" : "justify-between gap-1 min-[360px]:gap-2 md:justify-start md:gap-6"
               }`}
             >

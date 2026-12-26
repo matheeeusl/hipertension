@@ -31,7 +31,7 @@ const pages: Record<MeasurementType, string> = {
 /** Every state of a card has the same size, so nothing moves when readings arrive. Three fit on a phone. */
 const CARD =
   "flex min-h-[10.25rem] flex-col justify-between rounded-2xl border border-transparent bg-card px-4 py-3 md:grid md:min-h-36 md:grid-cols-[25rem_1fr] md:items-center md:gap-8 md:px-6";
-const NUMBER_ROW = "flex min-h-[3.6rem] items-center justify-between gap-2 md:min-h-20";
+const NUMBER_ROW = "flex min-h-[3.6rem] flex-wrap items-center justify-between gap-x-2 md:min-h-20";
 
 /** Finds the card of a type once it has a reading. */
 const cardId = (type: MeasurementType) => `latest-${type}`;
@@ -39,8 +39,8 @@ const cardId = (type: MeasurementType) => `latest-${type}`;
 const CardTitle = ({ type, children }: { type: MeasurementType; children?: ReactNode }) => {
   const { t } = useLocale();
   return (
-    <div className="flex min-h-6 items-center gap-1">
-      <h2 className="mr-auto whitespace-nowrap font-bold">{t.measurementTypes[type]}</h2>
+    <div className="flex min-h-6 flex-wrap items-center gap-1">
+      <h2 className="mr-auto font-bold">{t.measurementTypes[type]}</h2>
       {children}
     </div>
   );
@@ -75,14 +75,16 @@ export const OverviewCard = ({ type, latest, trend, dates }: Props) => {
     >
       <div>
         <CardTitle type={type}>
-          <span className="text-right text-sm leading-4 text-muted-foreground">{age}</span>
-          <ChevronRight size={16} aria-hidden className="-mr-1 shrink-0 text-muted-foreground" />
+          <span className="flex items-center gap-1 text-right text-sm leading-4 text-muted-foreground">
+            {age}
+            <ChevronRight size={16} aria-hidden className="-mr-1 shrink-0" />
+          </span>
         </CardTitle>
         <div className={NUMBER_ROW}>
-          <span className="whitespace-nowrap text-[2.5rem] font-bold leading-[1.1] tracking-tight tabular-nums min-[360px]:text-[3.25rem] md:text-7xl">
+          <span className="whitespace-nowrap text-[min(2.5rem,18vw)] font-bold leading-[1.1] tracking-tight tabular-nums min-[360px]:text-[min(3.25rem,18vw)] md:text-[min(4.5rem,9vw)]">
             {value}
           </span>
-          <span className="flex flex-col items-end">
+          <span className="ml-auto flex flex-col items-end">
             <span className="leading-5 text-muted-foreground">{label}</span>
             {category && <CategoryLabel category={category} />}
           </span>
@@ -105,7 +107,7 @@ export const EmptyCard = ({ type }: { type: MeasurementType }) => {
       </div>
       <Button
         variant="outline"
-        className="h-11 self-start justify-self-start md:self-center"
+        className="min-h-11 self-start justify-self-start md:self-center"
         onClick={() => add?.(type, () => document.getElementById(cardId(type)))}
       >
         {t.overview.addFirst}
@@ -127,7 +129,7 @@ export const FailedCard = ({ type, retry }: { type: MeasurementType; retry: () =
           {t.pageState.connectionError}
         </p>
       </div>
-      <Button className="h-11 self-start justify-self-start md:self-center" onClick={retry}>
+      <Button className="min-h-11 self-start justify-self-start md:self-center" onClick={retry}>
         {t.pageState.tryAgain}
         <span className="sr-only">: {t.measurementTypes[type]}</span>
       </Button>

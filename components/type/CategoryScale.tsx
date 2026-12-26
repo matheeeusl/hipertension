@@ -62,7 +62,7 @@ export const CategoryScale = ({ field, name, value }: Props) => {
             />
           ))}
         </div>
-        <div className="relative mt-0.5 h-4 text-[11px] tabular-nums text-muted-foreground">
+        <div className="relative mt-0.5 h-4 text-[min(0.6875rem,3.2vw)] tabular-nums text-muted-foreground">
           {steps.slice(1).map(({ from }) => (
             <span key={from} className="absolute -translate-x-1/2" style={{ left: position(from) }}>
               {from}

@@ -34,20 +34,22 @@ const Row = ({ type, reading, onOpen }: RowProps) => {
       type="button"
       data-reading={reading.id}
       onClick={onOpen}
-      className="grid w-full scroll-mt-28 grid-cols-[3.25rem_1fr_auto] items-baseline gap-x-2 py-3 text-left -outline-offset-2 hover:bg-card"
+      className="grid w-full grid-cols-[3.25rem_minmax(0,1fr)] items-baseline gap-x-2 py-3 text-left -outline-offset-2 hover:bg-card"
     >
       <span className="text-sm tabular-nums text-muted-foreground">
         {formatTime(reading.recorded_at)}
       </span>{" "}
-      <span>
-        <span className="text-xl font-bold tabular-nums">{valueText(type, reading, unit)}</span>{" "}
-        <span className="text-sm text-muted-foreground">
-          {unitLabel(valueFields[type][0], unit)}
-        </span>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <span>
+          <span className="text-xl font-bold tabular-nums">{valueText(type, reading, unit)}</span>{" "}
+          <span className="text-sm text-muted-foreground">
+            {unitLabel(valueFields[type][0], unit)}
+          </span>
+        </span>{" "}
+        {category && <CategoryLabel category={category} />}
       </span>{" "}
-      {category && <CategoryLabel category={category} />}{" "}
       {reading.notes && (
-        <span className="col-span-2 col-start-2 whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+        <span className="col-start-2 whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
           {reading.notes}
         </span>
       )}

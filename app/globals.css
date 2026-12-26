@@ -5,7 +5,7 @@
 /*
  * The two themes. Every colour in the app comes from here, through the names in
  * tailwind.config.ts. Text colours have a contrast of at least 4.5 on both
- * --background and --card.
+ * --background and --card, and --input, --ring and the chart lines at least 3.
  */
 @layer base {
   :root {
@@ -29,7 +29,7 @@
     --border: 226 36% 74.7%;
     /* Form fields: their background and edge. */
     --field: 222 48% 91.8%;
-    --input: 228 26% 53.7%;
+    --input: 228 26% 50.0%;
     --ring: 231 63% 44.3%;
     /* Blocks that stand for content while it loads. */
     --placeholder: 226 34% 67.3%;
@@ -89,11 +89,14 @@
     @apply border-border;
   }
   html {
-    /* What the keyboard reaches scrolls clear of the Add bar. */
+    /* What the keyboard reaches scrolls clear of the header and the Add bar. */
+    scroll-padding-top: 8rem;
     scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
   body {
     @apply bg-background text-foreground;
+    /* Long words with large text on a small screen. */
+    overflow-wrap: break-word;
     /* Beside the camera of a phone on its side. */
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);

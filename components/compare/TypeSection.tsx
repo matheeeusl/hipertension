@@ -22,7 +22,7 @@ export const TypeSection = ({ type, period, aside, children }: Props) => {
   const name = t.measurementTypes[type.type];
   return (
     <section aria-labelledby={title} className="py-3 first:pt-0 last:pb-0">
-      <div className={`flex justify-between gap-3 ${type.hasPoints ? "min-h-12" : ""}`}>
+      <div className={`flex flex-wrap justify-between gap-x-3 ${type.hasPoints ? "min-h-12" : ""}`}>
         <h2 id={title} className="font-bold">
           {name}
         </h2>
@@ -34,7 +34,7 @@ export const TypeSection = ({ type, period, aside, children }: Props) => {
             <WifiOff size={18} aria-hidden />
             {t.pageState.connectionError}
           </p>
-          <Button className="h-11" onClick={type.retry}>
+          <Button className="min-h-11" onClick={type.retry}>
             {t.pageState.tryAgain}
             <span className="sr-only">: {name}</span>
           </Button>
