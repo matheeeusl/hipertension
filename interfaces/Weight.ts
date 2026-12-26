@@ -8,12 +8,6 @@ export interface Weight {
   updated_at: string;
 }
 
-export interface WeightInput {
-  weight: number;
-  notes?: string;
-  recorded_at?: string;
-}
-
 export interface WeightChartData {
   date: string;
   datetime: string;

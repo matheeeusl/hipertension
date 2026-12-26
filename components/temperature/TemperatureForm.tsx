@@ -8,7 +8,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useTemperature } from "@/hooks/useTemperature";
+import { useAccountReadings } from "@/api/accountReadings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -26,9 +26,9 @@ const toLocalDatetimeValue = (date: Date) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-export const TemperatureForm = ({ userId }: { userId: string }) => {
+export const TemperatureForm = () => {
   const { t, locale } = useLocale();
-  const { addReading, isAdding } = useTemperature(userId);
+  const { add, isSaving } = useAccountReadings("temperature");
   const [unit, setUnit] = useState<TemperatureUnit>(locale === "en" ? "F" : "C");
 
   useEffect(() => {
@@ -67,14 +67,12 @@ export const TemperatureForm = ({ userId }: { userId: string }) => {
   const onSubmit: SubmitHandler<TemperatureFormData> = async (data) => {
     try {
       const temperature = toStoredValue("temperature", data.temperature, unit);
-      const recorded_at = data.recordedAt
-        ? new Date(data.recordedAt).toISOString()
-        : new Date().toISOString();
-      await addReading({ temperature, notes: data.notes, recorded_at });
+      const recorded_at = data.recordedAt ? new Date(data.recordedAt).toISOString() : undefined;
+      await add({ temperature, notes: data.notes, recorded_at });
       toast.success(t.temperature.successMessage);
       reset();
-    } catch (error: unknown) {
-      toast.error(t.temperature.errorMessage, { description: (error as Error).message });
+    } catch {
+      toast.error(t.temperature.errorMessage);
     }
   };
 
@@ -156,8 +154,8 @@ export const TemperatureForm = ({ userId }: { userId: string }) => {
             </div>
           </div>
           <CardFooter className="mt-4 p-0">
-            <Button type="submit" disabled={isAdding}>
-              {isAdding ? t.temperature.savingButton : t.temperature.saveButton}
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? t.temperature.savingButton : t.temperature.saveButton}
             </Button>
           </CardFooter>
         </form>

@@ -2,9 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader } from "../ui/card";
-import { useBloodPressure } from "@/hooks/useBloodPressure";
-import { useWeight } from "@/hooks/useWeight";
-import { useTemperature } from "@/hooks/useTemperature";
+import { useAccountReadings } from "@/api/accountReadings";
 import { transformBloodPressureData } from "@/utils/chart";
 import { transformWeightData, transformTemperatureData } from "@/utils/measurementsChart";
 import { BloodPressure, BloodPressureChartData } from "@/interfaces/BloodPressure";
@@ -59,18 +57,20 @@ const mergeChartData = (
 };
 
 interface GraphProps {
-  userId?: string;
+  /** Guest readings, shown instead of the account's. */
   readings?: BloodPressure[];
 }
 
-export const Graph = ({ userId, readings: propReadings }: GraphProps) => {
+export const Graph = ({ readings: propReadings }: GraphProps) => {
   const { t, locale } = useLocale();
-  const { data: fetchedBpData, error: bpError, isLoading: bpLoading } = useBloodPressure(userId ?? "");
-  const { data: weightData, isLoading: weightLoading } = useWeight(userId ?? "");
-  const { data: temperatureData, isLoading: temperatureLoading } = useTemperature(userId ?? "");
+  const bloodPressure = useAccountReadings("bloodPressure");
+  const weight = useAccountReadings("weight");
+  const temperature = useAccountReadings("temperature");
+  const weightData = weight.readings;
+  const temperatureData = temperature.readings;
 
-  const bpData = propReadings ?? fetchedBpData;
-  const isAuthenticated = !!userId && !propReadings;
+  const bpData = propReadings ?? bloodPressure.readings;
+  const isAuthenticated = !propReadings;
   const hasBpData = bpData.length > 0;
   const hasWeight = isAuthenticated && weightData.length > 0;
   const hasTemperature = isAuthenticated && temperatureData.length > 0;
@@ -117,11 +117,12 @@ export const Graph = ({ userId, readings: propReadings }: GraphProps) => {
   const hasVisibleSeries = activeBp || activeWeight || activeTemp;
   const hasAnyData = hasBpData || hasWeight || hasTemperature;
 
-  const isLoading =
-    !propReadings && (bpLoading || (isAuthenticated && (weightLoading || temperatureLoading)));
+  const account = [bloodPressure, weight, temperature];
+  const isLoading = isAuthenticated && account.some((type) => type.isLoading);
+  const failed = isAuthenticated && account.some((type) => type.failed);
 
   if (isLoading) return <LoadingSpinner text={t.graph.loadingText} size="sm" />;
-  if (!propReadings && bpError) return <ErrorAlert message={t.graph.loadError} />;
+  if (failed && !hasAnyData) return <ErrorAlert message={t.graph.loadError} />;
   if (!hasAnyData) return <p className="text-sm text-gray-500">{t.graph.noMeasurements}</p>;
 
   return (
@@ -139,6 +140,7 @@ export const Graph = ({ userId, readings: propReadings }: GraphProps) => {
         )}
       </CardHeader>
       <CardContent>
+        {failed && <ErrorAlert message={t.graph.loadError} />}
         {hasVisibleSeries && chartData.length === 0 && (
           <p className="text-center text-gray-500 py-8">{t.graph.noData}</p>
         )}

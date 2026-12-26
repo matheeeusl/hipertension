@@ -29,7 +29,7 @@ import {
   type TemperatureUnit,
 } from "@/utils/measurementTypes";
 import { notesSchema, valueSchema } from "@/utils/readingSchema";
-import { useTemperature } from "@/hooks/useTemperature";
+import { useAccountReadings } from "@/api/accountReadings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -42,14 +42,13 @@ interface Props {
   reading: Temperature;
   unit: TemperatureUnit;
   onDelete: (id: string) => void;
-  userId?: string;
 }
 
-export const TemperatureTableRow = ({ reading, unit, onDelete, userId }: Props) => {
+export const TemperatureTableRow = ({ reading, unit, onDelete }: Props) => {
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { t, locale } = useLocale();
-  const { updateReading, isUpdating } = useTemperature(userId ?? "");
+  const { edit, isSaving } = useAccountReadings("temperature");
 
   const category = temperatureCategory(reading.temperature);
   const displayTemperature = `${toFieldText("temperature", reading.temperature, unit)} ${unitLabel("temperature", unit)}`;
@@ -85,7 +84,7 @@ export const TemperatureTableRow = ({ reading, unit, onDelete, userId }: Props) 
 
   const onSubmit: SubmitHandler<EditFormData> = async (data) => {
     try {
-      await updateReading(reading.id, {
+      await edit(reading.id, {
         ...changedValue("temperature", data.temperature, reading.temperature, unit),
         notes: data.notes,
       });
@@ -165,11 +164,11 @@ export const TemperatureTableRow = ({ reading, unit, onDelete, userId }: Props) 
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isUpdating}>
+                  <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}>
                     {t.temperature.deleteCancel}
                   </Button>
-                  <Button type="submit" disabled={isUpdating}>
-                    {isUpdating ? t.temperature.savingButton : t.temperature.saveButton}
+                  <Button type="submit" disabled={isSaving}>
+                    {isSaving ? t.temperature.savingButton : t.temperature.saveButton}
                   </Button>
                 </div>
               </form>
@@ -179,12 +178,10 @@ export const TemperatureTableRow = ({ reading, unit, onDelete, userId }: Props) 
               <DialogHeader>
                 <DialogTitle className="flex items-center justify-between pr-6">
                   <span>{displayTemperature}</span>
-                  {userId && (
-                    <Button variant="outline" size="sm" onClick={startEditing} className="gap-1.5">
-                      <Pencil className="h-3.5 w-3.5" />
-                      {t.temperature.editButton}
-                    </Button>
-                  )}
+                  <Button variant="outline" size="sm" onClick={startEditing} className="gap-1.5">
+                    <Pencil className="h-3.5 w-3.5" />
+                    {t.temperature.editButton}
+                  </Button>
                 </DialogTitle>
                 <DialogDescription asChild>
                   <span className="text-sm text-muted-foreground">

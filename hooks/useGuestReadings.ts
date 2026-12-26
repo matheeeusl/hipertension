@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useSaveExistingReadingMutation } from "@/api/bloodPressureApi";
+import { useSaveExistingReading } from "@/api/accountReadings";
 import { useAuth } from "@/hooks/useAuth";
-import { BloodPressure, BloodPressureInput } from "@/interfaces/BloodPressure";
+import { BloodPressure } from "@/interfaces/BloodPressure";
+import type { ReadingInput } from "@/interfaces/Reading";
 
 /**
  * Guest readings, from the first save to the move to an account. They live in
@@ -56,13 +57,13 @@ const newId = (): string => {
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 };
 
-const addReading = async (input: BloodPressureInput) => {
+const addReading = async (input: ReadingInput<"bloodPressure">) => {
   const now = new Date().toISOString();
   const reading: BloodPressure = {
     ...input,
     id: newId(),
     user_id: "local",
-    recorded_at: now,
+    recorded_at: input.recorded_at ?? now,
     created_at: now,
     updated_at: now,
   };
@@ -100,7 +101,7 @@ export const useGuestReadingsMove = () => {
     () => sessionStorage.getItem(DECLINED_KEY),
     () => null,
   );
-  const [saveReading] = useSaveExistingReadingMutation();
+  const saveReading = useSaveExistingReading();
   const [attempt, setAttempt] = useState<{ userId: string; result?: MoveResult }>();
 
   // Each sign-in asks again, so signing out forgets the answer.
@@ -122,7 +123,7 @@ export const useGuestReadingsMove = () => {
 
     const outcomes = await Promise.all(
       storedReadings().map(async (reading) => {
-        const { data: outcome = "failed" } = await saveReading({ reading, userId });
+        const { data: outcome = "failed" } = await saveReading({ type: "bloodPressure", userId, reading });
         if (outcome === "saved") removeReading(reading.id);
         return outcome;
       }),

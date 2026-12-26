@@ -22,7 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { BloodPressure } from "@/interfaces/BloodPressure";
-import { useBloodPressure } from "@/hooks/useBloodPressure";
+import { useAccountReadings } from "@/api/accountReadings";
 import { usePagination } from "@/hooks/usePagination";
 import { toast } from "sonner";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -74,8 +74,8 @@ const SortableHead = ({ column, label, sortColumn, sortDirection, onSort }: Sort
   );
 };
 
-export const History = ({ userId }: { userId: string }) => {
-  const { data, error, isLoading, deleteReading } = useBloodPressure(userId);
+export const History = () => {
+  const { readings: data, isLoading, failed, remove } = useAccountReadings("bloodPressure");
   const { t } = useLocale();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
@@ -168,10 +168,9 @@ export const History = ({ userId }: { userId: string }) => {
   const handleDeleteConfirm = async () => {
     if (!pendingDeleteId) return;
     try {
-      await deleteReading(pendingDeleteId);
+      await remove(pendingDeleteId);
       toast.success(t.history.deleteSuccess);
-    } catch (error) {
-      console.error("Error deleting reading:", error);
+    } catch {
       toast.error(t.history.deleteError);
     } finally {
       setPendingDeleteId(null);
@@ -179,7 +178,7 @@ export const History = ({ userId }: { userId: string }) => {
   };
 
   if (isLoading) return <LoadingSpinner text={t.history.loading} />;
-  if (error) return <ErrorAlert message={t.history.loadError} />;
+  if (failed) return <ErrorAlert message={t.history.loadError} />;
 
   return (
     <div className="space-y-4">
@@ -228,7 +227,7 @@ export const History = ({ userId }: { userId: string }) => {
                 reading={reading}
                 dateFormat="MMM dd, yyyy HH:mm"
                 onDelete={setPendingDeleteId}
-                userId={userId}
+                editable
               />
             ))}
           </TableBody>

@@ -13,11 +13,11 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useBloodPressure } from "@/hooks/useBloodPressure";
+import { useAccountReadings } from "@/api/accountReadings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/contexts/LocaleContext";
-import { BloodPressureInput } from "@/interfaces/BloodPressure";
+import type { ReadingInput } from "@/interfaces/Reading";
 import { NOTES_MAX_LENGTH, toStoredValue } from "@/utils/measurementTypes";
 import { notesSchema, valueSchema } from "@/utils/readingSchema";
 
@@ -28,13 +28,13 @@ type MeasureFormData = {
 };
 
 interface MeasureProps {
-  userId?: string;
-  onSave?: (reading: BloodPressureInput) => Promise<void>;
+  /** Saves somewhere other than the account, for guests. */
+  onSave?: (reading: ReadingInput<"bloodPressure">) => Promise<void>;
 }
 
-export const Measure = ({ userId, onSave }: MeasureProps) => {
+export const Measure = ({ onSave }: MeasureProps) => {
   const { t } = useLocale();
-  const { addReading, isAdding } = useBloodPressure(userId || "");
+  const { add, isSaving } = useAccountReadings("bloodPressure");
 
   const MeasureSchema = useMemo(
     () =>
@@ -67,7 +67,7 @@ export const Measure = ({ userId, onSave }: MeasureProps) => {
   }, [t]);
 
   const onSubmit: SubmitHandler<MeasureFormData> = async (data) => {
-    const reading: BloodPressureInput = {
+    const reading: ReadingInput<"bloodPressure"> = {
       systolic_pressure: toStoredValue("systolic_pressure", data.systolic_pressure),
       diastolic_pressure: toStoredValue("diastolic_pressure", data.diastolic_pressure),
       notes: data.notes,
@@ -77,14 +77,12 @@ export const Measure = ({ userId, onSave }: MeasureProps) => {
       if (onSave) {
         await onSave(reading);
       } else {
-        await addReading(reading);
+        await add(reading);
       }
       toast.success(t.measure.successMessage);
       reset();
-    } catch (error: unknown) {
-      toast.error(t.measure.errorMessage, {
-        description: (error as Error).message,
-      });
+    } catch {
+      toast.error(t.measure.errorMessage);
     }
   };
 
@@ -146,8 +144,8 @@ export const Measure = ({ userId, onSave }: MeasureProps) => {
             </div>
           </div>
           <CardFooter className="mt-4 p-0">
-            <Button type="submit" disabled={isAdding}>
-              {isAdding ? t.measure.savingButton : t.measure.saveButton}
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? t.measure.savingButton : t.measure.saveButton}
             </Button>
           </CardFooter>
         </form>

@@ -31,6 +31,8 @@ let session: Session;
 let failures: Set<string>;
 /** What goes wrong with the next calls of each kind, in order. */
 let mishaps: { call: string; kind: "fails" | "loses its response" }[];
+/** Calls that wait before they are answered, by kind. */
+let held: Map<string, Promise<void>>;
 const listeners = new Set<AuthListener>();
 
 const reset = () => {
@@ -39,6 +41,7 @@ const reset = () => {
   session = null;
   failures = new Set();
   mishaps = [];
+  held = new Map();
   listeners.clear();
 };
 reset();
@@ -169,7 +172,7 @@ class Query implements PromiseLike<Result> {
     onFulfilled?: ((result: Result) => A | PromiseLike<A>) | null,
     onRejected?: ((reason: unknown) => B | PromiseLike<B>) | null,
   ) {
-    return Promise.resolve()
+    return Promise.resolve(held.get(`${this.table}:${this.operation}`))
       .then(() => this.run())
       .then(onFulfilled, onRejected);
   }
@@ -316,6 +319,17 @@ export const fakeSupabase = {
   /** Make the next call of this kind work, but look to the app like the connection dropped. */
   loseNextResponse(table: TableName, operation: Operation) {
     mishaps.push({ call: `${table}:${operation}`, kind: "loses its response" });
+  },
+
+  /** Leave calls of this kind unanswered, as on a slow connection, until the returned function is called. */
+  hold(table: TableName, operation: Operation) {
+    const call = `${table}:${operation}`;
+    let answer = () => {};
+    held.set(call, new Promise((resolve) => (answer = resolve)));
+    return () => {
+      held.delete(call);
+      answer();
+    };
   },
 
   /** Change the session from outside the screen, as another tab or an emailed link would. */

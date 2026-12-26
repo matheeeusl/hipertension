@@ -8,7 +8,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useWeight } from "@/hooks/useWeight";
+import { useAccountReadings } from "@/api/accountReadings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -26,9 +26,9 @@ const toLocalDatetimeValue = (date: Date) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-export const WeightForm = ({ userId }: { userId: string }) => {
+export const WeightForm = () => {
   const { t } = useLocale();
-  const { addReading, isAdding } = useWeight(userId);
+  const { add, isSaving } = useAccountReadings("weight");
 
   const WeightSchema = useMemo(
     () =>
@@ -61,14 +61,12 @@ export const WeightForm = ({ userId }: { userId: string }) => {
 
   const onSubmit: SubmitHandler<WeightFormData> = async (data) => {
     try {
-      const recorded_at = data.recordedAt
-        ? new Date(data.recordedAt).toISOString()
-        : new Date().toISOString();
-      await addReading({ weight: toStoredValue("weight", data.weight), notes: data.notes, recorded_at });
+      const recorded_at = data.recordedAt ? new Date(data.recordedAt).toISOString() : undefined;
+      await add({ weight: toStoredValue("weight", data.weight), notes: data.notes, recorded_at });
       toast.success(t.weight.successMessage);
       reset();
-    } catch (error: unknown) {
-      toast.error(t.weight.errorMessage, { description: (error as Error).message });
+    } catch {
+      toast.error(t.weight.errorMessage);
     }
   };
 
@@ -122,8 +120,8 @@ export const WeightForm = ({ userId }: { userId: string }) => {
             </div>
           </div>
           <CardFooter className="mt-4 p-0">
-            <Button type="submit" disabled={isAdding}>
-              {isAdding ? t.weight.savingButton : t.weight.saveButton}
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? t.weight.savingButton : t.weight.saveButton}
             </Button>
           </CardFooter>
         </form>

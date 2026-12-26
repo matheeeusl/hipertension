@@ -3,19 +3,11 @@ export interface BloodPressure {
   systolic_pressure: number;
   diastolic_pressure: number;
   recorded_at: string;
-  notes?: string;
+  notes?: string | null;
   tags?: string[] | null;
   user_id: string;
   created_at: string;
   updated_at: string;
-}
-
-// For form data (without auto-generated fields)
-export interface BloodPressureInput {
-  systolic_pressure: number;
-  diastolic_pressure: number;
-  notes?: string;
-  tags?: string[];
 }
 
 // For chart data transformation

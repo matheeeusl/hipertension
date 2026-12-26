@@ -168,7 +168,7 @@ They open the app's screens with `renderApp` and use them as a person would. Sup
 
 - start signed in (`signedIn`) or add an account to sign in with (`addAccount`)
 - add readings (`addReadings`) and check what was saved (`readings`)
-- make loading, adding, editing or deleting fail (`fail`, or `failNext` for one call), or work without the app hearing back (`loseNextResponse`)
+- make loading, adding, editing or deleting fail (`fail`, or `failNext` for one call), work without the app hearing back (`loseNextResponse`), or wait for an answer (`hold`)
 - change account from outside the screen (`switchTo`) or edit a reading as if on another device (`edit`)
 
 Check what a person can see or what was saved, not component internals.
@@ -206,9 +206,7 @@ app/
   weight/               # Redirects to the dashboard
   temperature/          # Redirects to the dashboard
 api/
-  bloodPressureApi.ts   # RTK Query API (BP CRUD)
-  weightApi.ts          # RTK Query API (weight CRUD)
-  temperatureApi.ts     # RTK Query API (temperature CRUD)
+  accountReadings.ts    # Account readings: loads, adds, edits and deletes readings of any type (RTK Query)
 components/
   auth/                 # LoginForm
   graph/                # Combined multi-series chart (Graph, MultiSeriesLineChart, ChartToggleButtons)
@@ -223,14 +221,11 @@ components/
   wrapper/              # Redux Provider wrapper
 hooks/
   useAuth.ts            # Supabase Auth state
-  useBloodPressure.ts   # BP API CRUD hook
-  useWeight.ts          # Weight API CRUD hook
-  useTemperature.ts     # Temperature API CRUD hook
   useGuestReadings.ts   # Guest readings: tab storage and the move to an account
   usePagination.ts      # Splits a history into pages
-interfaces/             # TypeScript interfaces (BloodPressure, Weight, Temperature)
+interfaces/             # TypeScript interfaces (Reading, BloodPressure, Weight, Temperature)
 locales/                # EN and PT-BR translation strings
-store/                  # Redux store (all API slices)
+store/                  # Redux store
 tests/                  # Screen tests, and measurement type rules tested directly
   support/              # Supabase stand-in, app renderer and test setup
 utils/
