@@ -122,6 +122,30 @@ export const ptBR: Translations = {
       notes: "Observações",
     },
   },
+  guestReadings: {
+    question: (count) =>
+      `Adicionar ${count} ${count === 1 ? "medição" : "medições"} à sua conta?`,
+    explanation: (email) => `Feitas nesta aba antes de entrar. A conta é ${email}.`,
+    add: "Adicionar",
+    notNow: "Agora não",
+    moving: "Adicionando...",
+    moved: (count, email) =>
+      count === 1 ? `1 medição adicionada a ${email}` : `${count} medições adicionadas a ${email}`,
+    notAllMoved: "Algumas medições não foram adicionadas",
+    failed: (count) =>
+      count === 1
+        ? "Não foi possível adicionar 1 medição. Ela continua nesta aba."
+        : `Não foi possível adicionar ${count} medições. Elas continuam nesta aba.`,
+    inOtherAccount: (count) =>
+      count === 1
+        ? "1 medição já está em outra conta, por isso não foi adicionada aqui."
+        : `${count} medições já estão em outra conta, por isso não foram adicionadas aqui.`,
+    tryAgain: "Tentar novamente",
+    close: "Fechar",
+    reminder: (count) =>
+      count === 1 ? "1 medição está só nesta aba." : `${count} medições estão só nesta aba.`,
+    addToAccount: "Adicionar à conta",
+  },
   weight: {
     title: "Aferir Peso",
     weightLabel: "Peso (kg)",

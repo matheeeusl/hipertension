@@ -3,6 +3,7 @@ import "./globals.css";
 
 import { Metadata } from "next";
 import Wrapper from "@/components/wrapper/wrapper";
+import { GuestReadingsOffer } from "@/components/measure/GuestReadingsOffer";
 import { NavMenu } from "@/components/nav/NavMenu";
 import { Footer } from "@/components/shared/Footer";
 import { Toaster } from "sonner";
@@ -37,6 +38,7 @@ export default function RootLayout({
       >
         <Wrapper>
           <NavMenu />
+          <GuestReadingsOffer />
           {children}
           <Footer />
           <Toaster richColors />

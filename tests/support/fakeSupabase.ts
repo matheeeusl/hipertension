@@ -16,7 +16,7 @@ interface Tables {
 export type TableName = keyof Tables;
 type Operation = "select" | "insert" | "update" | "delete";
 type Row = { id: string; user_id: string } & Record<string, unknown>;
-type Result = { data: unknown; error: { message: string } | null };
+type Result = { data: unknown; error: { message: string; code?: string } | null };
 
 interface User {
   id: string;
@@ -29,6 +29,8 @@ let tables: Record<TableName, Row[]>;
 let accounts: { user: User; password: string }[];
 let session: Session;
 let failures: Set<string>;
+/** What goes wrong with the next calls of each kind, in order. */
+let mishaps: { call: string; kind: "fails" | "loses its response" }[];
 const listeners = new Set<AuthListener>();
 
 const reset = () => {
@@ -36,6 +38,7 @@ const reset = () => {
   accounts = [];
   session = null;
   failures = new Set();
+  mishaps = [];
   listeners.clear();
 };
 reset();
@@ -51,6 +54,36 @@ const numberColumns: Record<string, { digits: number; decimals: number }> = {
   diastolic_pressure: { digits: 10, decimals: 0 },
   weight: { digits: 5, decimals: 2 },
   temperature: { digits: 4, decimals: 2 },
+};
+
+/** An error as Postgres reports it, with its error code. */
+class DatabaseError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Refuses ids that aren't uuids or are taken, even by a row the person can't see. */
+const checkNewIds = (table: TableName, rows: Row[]) => {
+  const taken = new Set(tables[table].map((row) => row.id));
+  for (const { id } of rows) {
+    if (!uuid.test(id)) {
+      throw new DatabaseError("22P02", `invalid input syntax for type uuid: "${id}"`);
+    }
+    if (taken.has(id)) {
+      const constraint = `${table}_pkey`;
+      throw new DatabaseError(
+        "23505",
+        `duplicate key value violates unique constraint "${constraint}"`,
+      );
+    }
+    taken.add(id);
+  }
 };
 
 /** What the database would keep of these values. Throws when it would refuse them. */
@@ -142,9 +175,19 @@ class Query implements PromiseLike<Result> {
   }
 
   private run(): Result {
-    if (failures.has(`${this.table}:${this.operation}`)) {
+    const call = `${this.table}:${this.operation}`;
+    const next = mishaps.findIndex((mishap) => mishap.call === call);
+    const mishap = next === -1 ? undefined : mishaps.splice(next, 1)[0].kind;
+    if (failures.has(call) || mishap === "fails") {
       return { data: null, error: { message: `Could not ${this.operation} readings` } };
     }
+    const result = this.answer();
+    return mishap === "loses its response"
+      ? { data: null, error: { message: "TypeError: Failed to fetch", code: "" } }
+      : result;
+  }
+
+  private answer(): Result {
 
     const userId = session?.user.id;
     if (this.operation === "insert" && this.values.some((row) => row.user_id !== userId)) {
@@ -155,7 +198,8 @@ class Query implements PromiseLike<Result> {
     try {
       rows = this.apply(userId);
     } catch (error) {
-      return { data: null, error: { message: (error as Error).message } };
+      const { message, code } = error as DatabaseError;
+      return { data: null, error: { message, code } };
     }
     if (!this.returnsRows) return { data: null, error: null };
     if (!this.expectsOne) return { data: structuredClone(rows), error: null };
@@ -168,6 +212,7 @@ class Query implements PromiseLike<Result> {
   private apply(userId: string | undefined): Row[] {
     if (this.operation === "insert") {
       const added = this.values.map(createRow);
+      checkNewIds(this.table, added);
       tables[this.table].push(...added);
       return added;
     }
@@ -213,6 +258,12 @@ export const client = {
       setSession("SIGNED_IN", { user: account.user });
       return { data: { user: account.user }, error: null };
     },
+    /** Like the real project, which asks for the email to be confirmed before signing in. */
+    signUp: async ({ email, password }: { email: string; password: string }) => {
+      const user = { id: crypto.randomUUID(), email };
+      accounts.push({ user, password });
+      return { data: { user, session: null }, error: null };
+    },
     signOut: async () => {
       setSession("SIGNED_OUT", null);
       return { error: null };
@@ -241,6 +292,13 @@ export const fakeSupabase = {
     tables[table].push(...readings.map((reading) => createRow({ ...reading, user_id: userId })));
   },
 
+  /** Change all of a person's readings in a table, as they would on another device. */
+  edit(table: TableName, userId: string, changes: Record<string, unknown>) {
+    tables[table]
+      .filter((row) => row.user_id === userId)
+      .forEach((row) => Object.assign(row, asStored(changes)));
+  },
+
   readings<T extends TableName>(table: T) {
     return structuredClone(tables[table]) as unknown as Tables[T][];
   },
@@ -248,5 +306,20 @@ export const fakeSupabase = {
   /** Make every call of this kind return an error until the test ends. */
   fail(table: TableName, operation: Operation) {
     failures.add(`${table}:${operation}`);
+  },
+
+  /** Make only the next call of this kind return an error. Repeat it for more calls. */
+  failNext(table: TableName, operation: Operation) {
+    mishaps.push({ call: `${table}:${operation}`, kind: "fails" });
+  },
+
+  /** Make the next call of this kind work, but look to the app like the connection dropped. */
+  loseNextResponse(table: TableName, operation: Operation) {
+    mishaps.push({ call: `${table}:${operation}`, kind: "loses its response" });
+  },
+
+  /** Change the session from outside the screen, as another tab or an emailed link would. */
+  switchTo(account: User) {
+    setSession("SIGNED_IN", { user: { id: account.id, email: account.email } });
   },
 };

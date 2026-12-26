@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import DashboardPage from "@/app/dashboard/page";
 import MeasurePage from "@/app/measure/page";
 import HomePage from "@/app/page";
+import { GuestReadingsOffer } from "@/components/measure/GuestReadingsOffer";
 import { NavMenu } from "@/components/nav/NavMenu";
 import Wrapper from "@/components/wrapper/wrapper";
 import { goTo, usePathname } from "./router";
@@ -27,6 +28,7 @@ export const renderApp = (path: keyof typeof pages) => {
   render(
     <Wrapper>
       <NavMenu />
+      <GuestReadingsOffer />
       <CurrentPage />
       <Toaster />
     </Wrapper>,

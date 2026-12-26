@@ -2,6 +2,9 @@ import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { BloodPressure, BloodPressureInput } from "@/interfaces/BloodPressure";
 import supabase from "@/utils/supabaseClientBrowser";
 
+/** Postgres error code for an id that is already taken. */
+const UNIQUE_VIOLATION = "23505";
+
 export const bloodPressureApi = createApi({
   reducerPath: "bloodPressureApi",
   baseQuery: fakeBaseQuery(),
@@ -41,6 +44,44 @@ export const bloodPressureApi = createApi({
       },
       invalidatesTags: ["BloodPressure"],
     }),
+    /**
+     * Saves a reading that already has an id and a time, such as a guest reading.
+     * Safe to repeat: an id that is already in the account counts as saved, and
+     * that reading is left as it is, since the person may have edited it.
+     */
+    saveExistingReading: builder.mutation<
+      "saved" | "in other account",
+      { reading: BloodPressure; userId: string }
+    >({
+      queryFn: async ({ reading, userId }) => {
+        const table = "blood_pressure_readings";
+        const { error } = await supabase.from(table).insert([{
+          id: reading.id,
+          systolic_pressure: reading.systolic_pressure,
+          diastolic_pressure: reading.diastolic_pressure,
+          notes: reading.notes ?? null,
+          tags: reading.tags ?? null,
+          user_id: userId,
+          recorded_at: reading.recorded_at,
+        }]);
+        if (!error) return { data: "saved" };
+        if (error.code !== UNIQUE_VIOLATION) {
+          return { error: { status: "CUSTOM_ERROR", error: error.message } };
+        }
+
+        // The access rules hide other people's readings, so an id that is taken
+        // but can't be seen belongs to another account.
+        const { data, error: checkError } = await supabase
+          .from(table)
+          .select("*")
+          .eq("id", reading.id)
+          .eq("user_id", userId);
+        if (checkError) return { error: { status: "CUSTOM_ERROR", error: checkError.message } };
+        return { data: data.length > 0 ? "saved" : "in other account" };
+      },
+      // Also after an error, because the reading may have been saved anyway.
+      invalidatesTags: ["BloodPressure"],
+    }),
     updateBloodPressureReading: builder.mutation<
       BloodPressure,
       { id: string; reading: Partial<BloodPressureInput>; userId: string }
@@ -76,6 +117,7 @@ export const bloodPressureApi = createApi({
 export const {
   useGetBloodPressureReadingsQuery,
   useAddBloodPressureReadingMutation,
+  useSaveExistingReadingMutation,
   useUpdateBloodPressureReadingMutation,
   useDeleteBloodPressureReadingMutation,
 } = bloodPressureApi;
