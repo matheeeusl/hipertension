@@ -13,7 +13,8 @@ export default function Wrapper({
   children: React.ReactNode;
 }>) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    // globals.css sets color-scheme, because this would set "light" without "only".
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem enableColorScheme={false}>
       <LocaleProvider>
         <TemperatureUnitProvider>
           <AuthProvider>
