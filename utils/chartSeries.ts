@@ -2,7 +2,7 @@ import type { Reading } from "@/interfaces/Reading";
 import type { Translations } from "@/locales/en";
 import {
   toFieldText,
-  unitLabel,
+  typeUnit,
   valueFields,
   valueOf,
   valueText,
@@ -39,8 +39,8 @@ export interface ChartPoint {
 
 const lineName = (field: ValueField, t: Translations): string =>
   ({
-    systolic_pressure: t.history.columns.systolic,
-    diastolic_pressure: t.history.columns.diastolic,
+    systolic_pressure: t.bloodPressure.columns.systolic,
+    diastolic_pressure: t.bloodPressure.columns.diastolic,
     weight: t.measurementTypes.weight,
     temperature: t.measurementTypes.temperature,
   })[field];
@@ -57,7 +57,7 @@ export const chartSeries = (
       id: reading.id,
       time: new Date(reading.recorded_at).getTime(),
       values: fields.map((field) => Number(toFieldText(field, valueOf(reading, field), unit))),
-      text: `${valueText(type, reading, unit)} ${unitLabel(fields[0], unit)}`,
+      text: `${valueText(type, reading, unit)} ${typeUnit(type, unit)}`,
       afterGap: false,
     }))
     .reverse()

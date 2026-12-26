@@ -78,6 +78,12 @@ export const ptBR: Translations = {
     deleteFailed:
       "Não foi possível confirmar se a medição foi excluída. Verifique sua conexão e tente novamente.",
     tabFailed: "Não foi possível salvar nesta aba. Seu navegador pode estar bloqueando o armazenamento.",
+    interruptedAdd:
+      "Sua sessão foi encerrada e não foi possível confirmar se a medição foi salva. Para recuperá-la, entre novamente com a mesma conta antes de fechar ou recarregar esta aba.",
+    interruptedEdit:
+      "Sua sessão foi encerrada e não foi possível confirmar se as alterações foram salvas. Para recuperá-las, entre novamente com a mesma conta antes de fechar ou recarregar esta aba.",
+    interruptedDelete:
+      "Sua sessão foi encerrada e não foi possível confirmar se a medição foi excluída. Para tentar de novo, entre com a mesma conta antes de fechar ou recarregar esta aba.",
     deleteQuestion: "Excluir esta medição?",
     deleteExplanation: "Esta ação não pode ser desfeita.",
     cancel: "Cancelar",
@@ -170,16 +176,13 @@ export const ptBR: Translations = {
     },
     dateLabel: "Data",
   },
-  history: {
-    title: "Histórico de pressão arterial",
+  bloodPressure: {
+    historyTitle: "Histórico de pressão arterial",
     columns: {
       systolic: "Sistólica",
       diastolic: "Diastólica",
       category: "Categoria",
-      notes: "Observações",
     },
-    page: "Página",
-    of: "de",
     categories: {
       lowSevere: "Baixa (severa)",
       low: "Baixa",
@@ -261,5 +264,8 @@ export const ptBR: Translations = {
     dateFormat: "dd/MM/yyyy",
     dataTable: "Tabela de dados",
     time: "Hora",
+    page: "Página",
+    of: "de",
+    notes: "Observações",
   },
 };

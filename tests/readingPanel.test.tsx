@@ -479,3 +479,212 @@ describe("for a guest", () => {
     expect(await screen.findByText("No blood pressure readings yet")).toBeVisible();
   });
 });
+
+describe("when the server ends the session while the panel is open", () => {
+  let me: { id: string; email: string };
+  const endSession = () => act(() => fakeSupabase.signOut());
+  const signInAs = (account: { id: string; email: string }) =>
+    act(() => fakeSupabase.switchTo(account));
+  const message = () => screen.findByText(/^You were signed out/);
+
+  beforeEach(() => {
+    fakeSupabase.reset();
+    me = fakeSupabase.signedIn();
+  });
+
+  const typeWeight = async () => {
+    const user = renderApp("/weight");
+    const panel = await openAdd(user);
+    await user.type(panel.getByLabelText("Weight (kg)"), "70.5");
+    await user.type(panel.getByLabelText("Notes (optional)"), "after lunch");
+    return user;
+  };
+
+  it("says so without showing what was typed, and gives it back to the same person", async () => {
+    const user = await typeWeight();
+    endSession();
+
+    expect(await screen.findByLabelText("Email")).toBeVisible();
+    expect(await message()).toHaveTextContent("your reading wasn't confirmed as saved");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.body.innerHTML).not.toMatch(/70\.5|after lunch/);
+    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toMatch(/70\.5|lunch/);
+
+    signInAs(me);
+    const panel = within(await screen.findByRole("dialog"));
+    expect(screen.queryByText(/^You were signed out/)).not.toBeInTheDocument();
+    expect(panel.getByLabelText("Weight (kg)")).toHaveValue("70.5");
+    expect(panel.getByLabelText("Notes (optional)")).toHaveValue("after lunch");
+    await user.click(panel.getByRole("button", { name: "Save reading" }));
+    await panelIsClosed();
+    expect(fakeSupabase.readings("weight_readings")).toMatchObject([
+      { user_id: me.id, weight: 70.5, notes: "after lunch" },
+    ]);
+  });
+
+  it("doesn't add the reading twice if the interrupted save did go through", async () => {
+    const user = await typeWeight();
+    fakeSupabase.loseNextResponse("weight_readings", "insert");
+    const answer = fakeSupabase.hold("weight_readings", "insert");
+    await user.click(screen.getByRole("button", { name: "Save reading" }));
+    // Saved by the server just before it ended the session.
+    answer();
+    await waitFor(() => expect(fakeSupabase.readings("weight_readings")).toHaveLength(1));
+    endSession();
+    await message();
+
+    signInAs(me);
+    const panel = within(await screen.findByRole("dialog"));
+    await user.click(panel.getByRole("button", { name: "Save reading" }));
+    await panelIsClosed();
+    expect(fakeSupabase.readings("weight_readings")).toHaveLength(1);
+  });
+
+  it("closes by itself if the interrupted save is confirmed after all", async () => {
+    const user = await typeWeight();
+    const answer = fakeSupabase.hold("weight_readings", "insert");
+    await user.click(screen.getByRole("button", { name: "Save reading" }));
+    endSession();
+    await message();
+    signInAs(me);
+    expect(await screen.findByRole("button", { name: "Saving..." })).toBeVisible();
+    answer();
+    await panelIsClosed();
+    expect(fakeSupabase.readings("weight_readings")).toHaveLength(1);
+  });
+
+  it("gives nothing to another person, nor back afterwards", async () => {
+    const other = fakeSupabase.addAccount("other@example.com");
+    const user = await typeWeight();
+    endSession();
+    await message();
+
+    signInAs(other);
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^You were signed out/)).not.toBeInTheDocument();
+    const panel = await openAdd(user);
+    await user.click(panel.getByRole("radio", { name: "Weight" }));
+    expect(panel.getByLabelText("Weight (kg)")).toHaveValue("");
+    await user.click(panel.getByRole("button", { name: "Close" }));
+
+    endSession();
+    signInAs(me);
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(fakeSupabase.readings("weight_readings")).toEqual([]);
+  });
+
+  it("keeps it apart from what a guest enters meanwhile", async () => {
+    const user = renderApp("/pressure");
+    let panel = await openAdd(user);
+    await user.type(panel.getByLabelText("Systolic (upper)"), "151");
+    endSession();
+    await message();
+
+    await user.click(screen.getByRole("link", { name: "Pressure" }));
+    panel = await openAdd(user);
+    expect(panel.getByLabelText("Systolic (upper)")).toHaveValue("");
+    await user.type(panel.getByLabelText("Systolic (upper)"), "118");
+    await user.type(panel.getByLabelText("Diastolic (lower)"), "76");
+    await user.click(panel.getByRole("button", { name: "Save reading" }));
+    await panelIsClosed();
+    expect(sessionStorage.getItem("bp_session_readings")).not.toContain("151");
+    expect(await message()).toBeVisible();
+
+    signInAs(me);
+    panel = within(await screen.findByRole("dialog"));
+    expect(panel.getByLabelText("Systolic (upper)")).toHaveValue("151");
+    // One question at a time: the offer to add guest readings comes after this.
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await user.type(panel.getByLabelText("Diastolic (lower)"), "91");
+    await user.click(panel.getByRole("button", { name: "Save reading" }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Add 1 reading");
+    expect(fakeSupabase.readings("blood_pressure_readings")).toMatchObject([
+      { systolic_pressure: 151, diastolic_pressure: 91 },
+    ]);
+  });
+
+  it("gives back changes to a reading, and a deletion that wasn't confirmed", async () => {
+    fakeSupabase.addReadings("weight_readings", me.id, [{ weight: 70.5 }]);
+    const user = renderApp("/weight");
+    let panel = await openReading(user, "70.50 kg");
+    await fill(user, panel.getByLabelText("Weight (kg)"), "71");
+    endSession();
+    expect(await message()).toHaveTextContent("your changes weren't confirmed as saved");
+    signInAs(me);
+    panel = within(await screen.findByRole("dialog"));
+    expect(panel.getByLabelText("Weight (kg)")).toHaveValue("71");
+
+    const answer = fakeSupabase.hold("weight_readings", "delete");
+    fakeSupabase.failNext("weight_readings", "delete");
+    await user.click(panel.getByRole("button", { name: "Delete reading" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    endSession();
+    expect(await message()).toHaveTextContent("couldn't confirm that your reading was deleted");
+    answer();
+    signInAs(me);
+    panel = within(await screen.findByRole("dialog"));
+    expect(await panel.findByRole("alert")).toHaveTextContent("couldn't confirm that this was deleted");
+  });
+
+  it("keeps the time of a reading from before signing in again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-10T08:00:20") });
+    const user = await typeWeight();
+    endSession();
+    await message();
+    vi.setSystemTime(new Date("2026-03-10T09:30:00"));
+    signInAs(me);
+    const panel = within(await screen.findByRole("dialog"));
+    expect(panel.getByLabelText("Date and time")).toHaveValue("2026-03-10T08:00");
+    await user.click(panel.getByRole("button", { name: "Save reading" }));
+    await panelIsClosed();
+    const [{ recorded_at }] = fakeSupabase.readings("weight_readings");
+    expect(new Date(recorded_at)).toEqual(new Date("2026-03-10T08:00:20"));
+    vi.useRealTimers();
+  });
+
+  it("can be told to forget it", async () => {
+    const user = await typeWeight();
+    endSession();
+    await message();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.queryByText(/^You were signed out/)).not.toBeInTheDocument();
+    signInAs(me);
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("just closes if nothing was typed", async () => {
+    await openAdd(renderApp("/weight"));
+    endSession();
+    expect(await screen.findByLabelText("Email")).toBeVisible();
+    expect(screen.queryByText(/^You were signed out/)).not.toBeInTheDocument();
+    signInAs(me);
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("forgets it when the person chose to sign out in another tab", async () => {
+    await typeWeight();
+    endSession();
+    const otherTab = new BroadcastChannel("signed-out-by-choice");
+    otherTab.postMessage(null);
+    await waitFor(() =>
+      expect(screen.queryByText(/^You were signed out/)).not.toBeInTheDocument(),
+    );
+    otherTab.close();
+    signInAs(me);
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("says so in Portuguese", async () => {
+    localStorage.setItem("locale", "pt-BR");
+    const user = renderApp("/weight");
+    const panel = await openAdd(user, "Adicionar medição");
+    await user.type(panel.getByLabelText("Peso (kg)"), "70,5");
+    endSession();
+    expect(await screen.findByText(/^Sua sessão foi encerrada/)).toBeVisible();
+  });
+});

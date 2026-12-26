@@ -39,7 +39,7 @@
     --serious: 20 88% 28.8%;
     --critical: 0 75% 34.1%;
     --cool: 214 74% 33.3%;
-    /* Chart lines: systolic, diastolic, weight, temperature. */
+    /* Chart lines: systolic, diastolic, weight, temperature. Also change paperColors in utils/measurementTypes.ts. */
     --chart-1: 214 72% 43.1%;
     --chart-2: 17 76% 42.7%;
     --chart-3: 167 100% 24.5%;

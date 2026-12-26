@@ -10,8 +10,7 @@ import type { Reading } from "@/interfaces/Reading";
 import { formatDayHeading, formatTime } from "@/utils/formatDate";
 import {
   categoryOf,
-  unitLabel,
-  valueFields,
+  typeUnit,
   valueText,
   type MeasurementType,
 } from "@/utils/measurementTypes";
@@ -43,7 +42,7 @@ const Row = ({ type, reading, onOpen }: RowProps) => {
         <span>
           <span className="text-xl font-bold tabular-nums">{valueText(type, reading, unit)}</span>{" "}
           <span className="text-sm text-muted-foreground">
-            {unitLabel(valueFields[type][0], unit)}
+            {typeUnit(type, unit)}
           </span>
         </span>{" "}
         {category && <CategoryLabel category={category} />}

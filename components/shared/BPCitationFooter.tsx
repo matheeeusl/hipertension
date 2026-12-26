@@ -18,7 +18,7 @@ export const BPCitationFooter = () => {
       >
         doi:10.1016/j.jacc.2017.11.006
       </a>{" "}
-      {t.history.lowCategoriesNote}
+      {t.bloodPressure.lowCategoriesNote}
     </p>
   );
 };

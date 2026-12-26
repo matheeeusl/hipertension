@@ -77,6 +77,12 @@ export const en = {
     deleteFailed:
       "We couldn't confirm that this was deleted. Check your connection and try again.",
     tabFailed: "This couldn't be saved in this tab. Your browser may be blocking storage.",
+    interruptedAdd:
+      "You were signed out, and your reading wasn't confirmed as saved. To get it back, sign in again with the same account before you close or reload this tab.",
+    interruptedEdit:
+      "You were signed out, and your changes weren't confirmed as saved. To get them back, sign in again with the same account before you close or reload this tab.",
+    interruptedDelete:
+      "You were signed out, and we couldn't confirm that your reading was deleted. To try again, sign in with the same account before you close or reload this tab.",
     deleteQuestion: "Delete this reading?",
     deleteExplanation: "This can't be undone.",
     cancel: "Cancel",
@@ -171,16 +177,13 @@ export const en = {
     },
     dateLabel: "Date",
   },
-  history: {
-    title: "Blood Pressure History",
+  bloodPressure: {
+    historyTitle: "Blood Pressure History",
     columns: {
       systolic: "Systolic",
       diastolic: "Diastolic",
       category: "Category",
-      notes: "Notes",
     },
-    page: "Page",
-    of: "of",
     categories: {
       lowSevere: "Low (Severe)",
       low: "Low",
@@ -262,6 +265,9 @@ export const en = {
     dateFormat: "MMM dd, yyyy",
     dataTable: "Data Table",
     time: "Time",
+    page: "Page",
+    of: "of",
+    notes: "Notes",
   },
 };
 

@@ -190,6 +190,8 @@ They open the app's screens with `renderApp` and use them as a person would. Sup
 
 `tests/connection.test.tsx` uses the real Supabase client with a stand-in for the network instead, because the client's own retries are part of what it checks. `renderPublished` shows a page as it is before any script runs, and `hydratePublished` lets the app take that page over.
 
+`tests/useAccountReadings.test.tsx` is the one exception that calls a hook directly. It checks that every reading is loaded, also when there are thousands, which would be slow and unclear to check on a screen.
+
 Check what a person can see or what was saved, not component internals.
 
 ## Deployment
@@ -261,8 +263,9 @@ tests/                  # Screen tests, and measurement type rules tested direct
 utils/
   supabaseClientBrowser.ts  # Browser Supabase client (anon key + RLS)
   connection.ts             # Time limits and retries of the Supabase client
-  categoryColors.ts         # Text colour of each category
-  measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories and their scales, gap length
+  measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories and their scales, colours, gap length
+  typePages.ts              # The address of each type's page
+  readingChanges.ts         # Cleaning notes and sorting, the same for account and guest readings
   startingLocale.ts         # First-visit language, also used before the first paint
   newId.ts                  # Ids for new readings, made before saving so that a retry is recognised
   formatDate.ts             # Dates and times in the chosen language

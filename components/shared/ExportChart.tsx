@@ -1,23 +1,10 @@
-import { ChartDrawing, LineSample, SAMPLE_WIDTH, type ChartColors } from "@/components/chart/ChartDrawing";
+import { ChartDrawing, LineSample, SAMPLE_WIDTH } from "@/components/chart/ChartDrawing";
 import type { Reading } from "@/interfaces/Reading";
 import { translations, type Locale } from "@/locales";
 import { chartLayout } from "@/utils/chartLayout";
 import { chartDates, chartSeries, hasGap } from "@/utils/chartSeries";
-import type { MeasurementType, TemperatureUnit } from "@/utils/measurementTypes";
+import { paperColors, type MeasurementType, type TemperatureUnit } from "@/utils/measurementTypes";
 import type { Period } from "@/utils/readingHistory";
-
-/** The light theme's lines, on white. The same whatever the theme, and written out: page styles don't reach a picture. */
-const paperColors: ChartColors = {
-  lines: {
-    systolic_pressure: "hsl(214, 72%, 43.1%)",
-    diastolic_pressure: "hsl(17, 76%, 42.7%)",
-    weight: "hsl(167, 100%, 24.5%)",
-    temperature: "hsl(40, 100%, 28%)",
-  },
-  surface: "#fff",
-  text: "#333",
-  grid: "#ccc",
-};
 
 /** On an A4 page, one pixel here comes out as about one CSS pixel. */
 const WIDTH = 680;

@@ -9,7 +9,7 @@ import { formatAge, formatTime } from "@/utils/formatDate";
 import {
   categoryOf,
   toDifferenceText,
-  unitLabel,
+  typeUnit,
   valueFields,
   valueOf,
   valueText,
@@ -40,12 +40,12 @@ const Scales = ({ type, reading }: { type: MeasurementType; reading: Reading }) 
     <>
       <CategoryScale
         field="systolic_pressure"
-        name={t.history.columns.systolic}
+        name={t.bloodPressure.columns.systolic}
         value={valueOf(reading, "systolic_pressure")}
       />
       <CategoryScale
         field="diastolic_pressure"
-        name={t.history.columns.diastolic}
+        name={t.bloodPressure.columns.diastolic}
         value={valueOf(reading, "diastolic_pressure")}
       />
     </>
@@ -60,7 +60,7 @@ const Comparison = ({ type, readings }: Props) => {
 
   const [field] = valueFields[type];
   const size = toDifferenceText(field, difference, unit);
-  const shown = `${size} ${unitLabel(field, unit)}`;
+  const shown = `${size} ${typeUnit(type, unit)}`;
   const text =
     Number(size) === 0 ? t.latest.same : difference > 0 ? t.latest.above(shown) : t.latest.below(shown);
   return (
@@ -101,7 +101,7 @@ export const LatestReading = ({ type, readings }: Props) => {
           {valueText(type, latest, unit)}
         </p>{" "}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-lg">
-          <span className="text-muted-foreground">{unitLabel(valueFields[type][0], unit)}</span>{" "}
+          <span className="text-muted-foreground">{typeUnit(type, unit)}</span>{" "}
           {category && <CategoryLabel category={category} className="text-lg" />}
         </p>
       </div>{" "}

@@ -15,18 +15,12 @@ import type { ChartDates, ChartSeries } from "@/utils/chartSeries";
 import { formatAge } from "@/utils/formatDate";
 import {
   categoryOf,
-  unitLabel,
-  valueFields,
+  typeUnit,
   valueText,
   type MeasurementType,
 } from "@/utils/measurementTypes";
+import { typePages } from "@/utils/typePages";
 import { Trend } from "./Trend";
-
-const pages: Record<MeasurementType, string> = {
-  bloodPressure: "/pressure",
-  weight: "/weight",
-  temperature: "/temperature",
-};
 
 /** Every state of a card has the same size, so nothing moves when readings arrive. Three fit on a phone. */
 const CARD =
@@ -62,13 +56,13 @@ export const OverviewCard = ({ type, latest, trend, dates }: Props) => {
 
   const category = categoryOf(type, latest);
   const value = valueText(type, latest, unit);
-  const label = unitLabel(valueFields[type][0], unit);
+  const label = typeUnit(type, unit);
   const age = formatAge(latest.recorded_at, today, locale);
   const facts = [`${value} ${label}`, category && categoryName(category, t), age];
   return (
     <Link
       id={cardId(type)}
-      href={pages[type]}
+      href={typePages[type]}
       aria-label={`${t.measurementTypes[type]}: ${facts.filter(Boolean).join(", ")}`}
       aria-describedby={trendId}
       className={`${CARD} hover:border-input`}

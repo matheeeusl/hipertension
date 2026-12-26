@@ -63,7 +63,7 @@ export const exportReadings = async <T extends MeasurementType>(
 };
 
 const titles: Record<MeasurementType, (t: Translations) => string> = {
-  bloodPressure: (t) => t.history.title,
+  bloodPressure: (t) => t.bloodPressure.historyTitle,
   weight: (t) => t.weight.historyTitle,
   temperature: (t) => t.temperature.historyTitle,
 };
@@ -86,19 +86,19 @@ const withUnit = (name: string, field: ValueField, unit?: TemperatureUnit) =>
 const valueColumns: ValueColumns = {
   bloodPressure: (t) => [
     {
-      header: withUnit(t.history.columns.systolic, "systolic_pressure"),
+      header: withUnit(t.bloodPressure.columns.systolic, "systolic_pressure"),
       text: (r) => toFieldText("systolic_pressure", r.systolic_pressure),
       width: 28,
     },
     {
-      header: withUnit(t.history.columns.diastolic, "diastolic_pressure"),
+      header: withUnit(t.bloodPressure.columns.diastolic, "diastolic_pressure"),
       text: (r) => toFieldText("diastolic_pressure", r.diastolic_pressure),
       width: 29,
     },
     {
-      header: t.history.columns.category,
+      header: t.bloodPressure.columns.category,
       text: (r) =>
-        t.history.categories[bloodPressureCategory(r.systolic_pressure, r.diastolic_pressure)],
+        t.bloodPressure.categories[bloodPressureCategory(r.systolic_pressure, r.diastolic_pressure)],
       width: 26,
     },
   ],
@@ -132,7 +132,7 @@ const columnsFor = <T extends MeasurementType>(
   { header: t.graph.dateLabel, text: (r) => format(new Date(r.recorded_at), dateFormat), width: 24 },
   { header: t.export.time, text: (r) => format(new Date(r.recorded_at), "HH:mm"), width: 14 },
   ...valueColumns[type](t, unit),
-  { header: t.history.columns.notes, text: (r) => r.notes ?? "", width: 0 },
+  { header: t.export.notes, text: (r) => r.notes ?? "", width: 0 },
 ];
 
 /** Makes Excel read the file as UTF-8, so accents survive. */
@@ -232,7 +232,7 @@ const toPDF = async <T extends MeasurementType>(
   doc.setFontSize(8).setTextColor(80);
   for (let page = 1; page <= pages; page++) {
     doc.setPage(page);
-    doc.text(`${t.history.page} ${page} ${t.history.of} ${pages}`, PAGE.right, PAGE.footer, {
+    doc.text(`${t.export.page} ${page} ${t.export.of} ${pages}`, PAGE.right, PAGE.footer, {
       align: "right",
     });
   }
