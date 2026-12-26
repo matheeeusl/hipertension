@@ -14,7 +14,7 @@ beforeEach(() => {
 interface Example {
   name: string;
   table: TableName;
-  tab: string;
+  path: "/pressure" | "/weight" | "/temperature";
   save: string;
   /** What to type to add a reading, how the list shows it, and what is saved. */
   typed: [label: RegExp, text: string][];
@@ -25,7 +25,7 @@ interface Example {
   editedCell: string;
   edited: Record<string, number>;
   /** In Portuguese. */
-  pt: { tab: string; save: string; labels: RegExp[]; cell: string };
+  pt: { save: string; labels: RegExp[]; cell: string };
   messages: { add: string; edit: string };
   ptMessages: { add: string; edit: string };
 }
@@ -34,7 +34,7 @@ const examples: Example[] = [
   {
     name: "blood pressure",
     table: "blood_pressure_readings",
-    tab: "Monitoring",
+    path: "/pressure",
     save: "Save Reading",
     typed: [
       [/^Systolic/, "118"],
@@ -45,14 +45,14 @@ const examples: Example[] = [
     retyped: "125",
     editedCell: "125",
     edited: { systolic_pressure: 125, diastolic_pressure: 76 },
-    pt: { tab: "Monitoramento", save: "Salvar Medição", labels: [/sistólica/i, /diastólica/i], cell: "118" },
+    pt: { save: "Salvar Medição", labels: [/sistólica/i, /diastólica/i], cell: "118" },
     messages: { add: "Failed to save reading", edit: "Failed to update reading" },
     ptMessages: { add: "Falha ao salvar medição", edit: "Falha ao atualizar medição" },
   },
   {
     name: "weight",
     table: "weight_readings",
-    tab: "Weight",
+    path: "/weight",
     save: "Save",
     typed: [[/^Weight \(kg\)/, "70.5"]],
     cell: "70.50 kg",
@@ -60,14 +60,14 @@ const examples: Example[] = [
     retyped: "71.25",
     editedCell: "71.25 kg",
     edited: { weight: 71.25 },
-    pt: { tab: "Peso", save: "Salvar", labels: [/^Peso \(kg\)/], cell: "70.50 kg" },
+    pt: { save: "Salvar", labels: [/^Peso \(kg\)/], cell: "70.50 kg" },
     messages: { add: "Failed to save weight", edit: "Failed to update reading" },
     ptMessages: { add: "Falha ao salvar peso", edit: "Falha ao atualizar medição" },
   },
   {
     name: "temperature",
     table: "temperature_readings",
-    tab: "Temperature",
+    path: "/temperature",
     save: "Save",
     typed: [[/^Temperature/, "98.6"]],
     cell: "98.6 °F",
@@ -75,19 +75,15 @@ const examples: Example[] = [
     retyped: "100.4",
     editedCell: "100.4 °F",
     edited: { temperature: 38 },
-    pt: { tab: "Temperatura", save: "Salvar", labels: [/^Temperatura/], cell: "37.0 °C" },
+    pt: { save: "Salvar", labels: [/^Temperatura/], cell: "37.0 °C" },
     messages: { add: "Failed to save temperature", edit: "Failed to update reading" },
     ptMessages: { add: "Falha ao salvar temperatura", edit: "Falha ao atualizar medição" },
   },
 ];
 
 describe.each(examples)("$name readings", (type) => {
-  const open = async (tab = type.tab) => {
-    const user = renderApp("/dashboard");
-    await user.click(await screen.findByRole("button", { name: tab }));
-    return user;
-  };
-  type User = Awaited<ReturnType<typeof open>>;
+  const open = () => renderApp(type.path);
+  type User = ReturnType<typeof open>;
 
   const addOne = (values: Record<string, unknown> = {}) =>
     fakeSupabase.addReadings(type.table, userId, [{ ...type.saved, ...values }]);
@@ -106,7 +102,7 @@ describe.each(examples)("$name readings", (type) => {
 
   it("adds a reading, dated now, to the list and the chart", async () => {
     const before = Date.now();
-    const user = await open();
+    const user = open();
 
     for (const [label, text] of type.typed) await user.type(await screen.findByLabelText(label), text);
     await user.click(screen.getByRole("button", { name: type.save }));
@@ -123,7 +119,7 @@ describe.each(examples)("$name readings", (type) => {
   it("edits a value and leaves the time and notes alone", async () => {
     const recorded_at = "2026-03-04T05:06:07.000Z";
     addOne({ recorded_at, notes: "at rest" });
-    const user = await open();
+    const user = open();
     const dialog = await openEdit(user);
 
     const field = dialog.getByLabelText(type.typed[0][0]);
@@ -141,7 +137,7 @@ describe.each(examples)("$name readings", (type) => {
 
   it("removes a note that is cleared", async () => {
     addOne({ notes: "at rest" });
-    const user = await open();
+    const user = open();
     const dialog = await openEdit(user);
 
     await user.clear(dialog.getByLabelText(/^Notes/));
@@ -153,7 +149,7 @@ describe.each(examples)("$name readings", (type) => {
 
   it("deletes a reading from the list and the chart", async () => {
     addOne();
-    const user = await open();
+    const user = open();
     expect(await screen.findByText("Showing 1 measurement")).toBeVisible();
 
     await askToDelete(user);
@@ -166,7 +162,7 @@ describe.each(examples)("$name readings", (type) => {
   });
 
   it("shows a saved reading at once, even if the list can't be loaded again", async () => {
-    const user = await open();
+    const user = open();
     await screen.findByText(/^No readings/);
     const answer = fakeSupabase.hold(type.table, "select");
     fakeSupabase.fail(type.table, "select");
@@ -180,19 +176,25 @@ describe.each(examples)("$name readings", (type) => {
     expect(screen.queryByText("Error loading readings")).not.toBeInTheDocument();
   });
 
-  it("says so when readings can't be loaded", async () => {
-    fakeSupabase.fail(type.table, "select");
-    await open();
+  it("says so when readings can't be loaded, and loads them with Try again", async () => {
+    addOne();
+    fakeSupabase.failNext(type.table, "select");
+    const user = open();
 
-    expect(await screen.findByText("Error loading readings")).toBeVisible();
-    // The chart too, rather than claiming there is nothing to show.
-    expect(await screen.findByText("Failed to load readings.")).toBeVisible();
-    expect(screen.queryByText("No measurements found.")).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't connect");
+    // Rather than claiming there is nothing to show.
+    expect(screen.queryByText(/^No /)).not.toBeInTheDocument();
+    // Recording stays possible.
+    expect(screen.getByLabelText(type.typed[0][0])).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("cell", { name: type.cell })).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("keeps what was typed when a reading can't be added", async () => {
     fakeSupabase.fail(type.table, "insert");
-    const user = await open();
+    const user = open();
 
     for (const [label, text] of type.typed) await user.type(await screen.findByLabelText(label), text);
     await user.click(screen.getByRole("button", { name: type.save }));
@@ -205,7 +207,7 @@ describe.each(examples)("$name readings", (type) => {
   it("keeps the form open when a reading can't be edited", async () => {
     addOne();
     fakeSupabase.fail(type.table, "update");
-    const user = await open();
+    const user = open();
     const dialog = await openEdit(user);
 
     await user.type(dialog.getByLabelText(/^Notes/), "at rest");
@@ -218,7 +220,7 @@ describe.each(examples)("$name readings", (type) => {
   it("keeps a reading that can't be deleted", async () => {
     addOne();
     fakeSupabase.fail(type.table, "delete");
-    const user = await open();
+    const user = open();
 
     await askToDelete(user);
 
@@ -231,7 +233,7 @@ describe.each(examples)("$name readings", (type) => {
     addOne();
     fakeSupabase.fail(type.table, "insert");
     fakeSupabase.fail(type.table, "update");
-    const user = await open(type.pt.tab);
+    const user = open();
 
     for (const [index, label] of type.pt.labels.entries()) {
       const text = type.name === "temperature" ? "37" : type.typed[index][1];
@@ -249,7 +251,7 @@ describe.each(examples)("$name readings", (type) => {
   it("never shows the previous person's readings to the next one", async () => {
     addOne();
     const next = fakeSupabase.addAccount("next@example.com");
-    await open();
+    open();
     await screen.findByRole("cell", { name: type.cell });
 
     act(() => fakeSupabase.switchTo(next));

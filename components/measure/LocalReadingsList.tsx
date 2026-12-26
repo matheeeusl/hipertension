@@ -30,10 +30,10 @@ export const LocalReadingsList = ({ readings, onDelete }: Props) => {
         <div className="flex justify-between items-center">
           <h3 className="text-lg font-semibold">{t.localReadings.title}</h3>
           <div className="flex items-center gap-3">
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-muted-foreground">
               {readings.length} {readings.length !== 1 ? t.history.readings : t.history.reading} — {t.localReadings.notSaved}
             </span>
-            <Link href="/" className="text-sm text-blue-600 hover:underline">
+            <Link href="/" className="text-sm text-primary hover:underline">
               {t.localReadings.logIn}
             </Link>
           </div>

@@ -19,10 +19,10 @@ export type MergedChartData = {
 };
 
 const chartColors = {
-  systolic: "rgb(54, 162, 235)",
-  diastolic: "rgb(255, 99, 132)",
-  weight: "rgb(34, 197, 94)",
-  temperature: "rgb(249, 115, 22)",
+  systolic: "hsl(var(--chart-1))",
+  diastolic: "hsl(var(--chart-2))",
+  weight: "hsl(var(--chart-3))",
+  temperature: "hsl(var(--chart-4))",
 };
 
 interface Props {

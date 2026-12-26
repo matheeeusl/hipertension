@@ -102,11 +102,11 @@ export const Measure = ({ onSave }: MeasureProps) => {
                   inputMode="numeric"
                   id="systolic_pressure"
                   placeholder="120"
-                  className={cn("w-full", errors.systolic_pressure && "border-red-500")}
+                  className={cn("w-full", errors.systolic_pressure && "border-destructive")}
                   {...register("systolic_pressure")}
                 />
                 {errors.systolic_pressure && (
-                  <p className="text-red-500 text-xs mt-1">
+                  <p className="text-destructive text-xs mt-1">
                     {errors.systolic_pressure.message}
                   </p>
                 )}
@@ -118,11 +118,11 @@ export const Measure = ({ onSave }: MeasureProps) => {
                   inputMode="numeric"
                   id="diastolic_pressure"
                   placeholder="80"
-                  className={cn("w-full", errors.diastolic_pressure && "border-red-500")}
+                  className={cn("w-full", errors.diastolic_pressure && "border-destructive")}
                   {...register("diastolic_pressure")}
                 />
                 {errors.diastolic_pressure && (
-                  <p className="text-red-500 text-xs mt-1">
+                  <p className="text-destructive text-xs mt-1">
                     {errors.diastolic_pressure.message}
                   </p>
                 )}
@@ -135,11 +135,11 @@ export const Measure = ({ onSave }: MeasureProps) => {
                 id="notes"
                 maxLength={NOTES_MAX_LENGTH}
                 placeholder={t.measure.notesPlaceholder}
-                className={cn(errors.notes && "border-red-500")}
+                className={cn(errors.notes && "border-destructive")}
                 {...register("notes")}
               />
               {errors.notes && (
-                <p className="text-red-500 text-xs mt-1">{errors.notes.message}</p>
+                <p className="text-destructive text-xs mt-1">{errors.notes.message}</p>
               )}
             </div>
           </div>

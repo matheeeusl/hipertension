@@ -32,14 +32,20 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 - After signing in, guest readings are added to the account only if the person confirms; any that fail can be retried without duplicates
 - Dark mode and language (EN / PT-BR) switchers with locale-aware date formatting
 - Dynamic page titles per route
+- The published pages contain the frame and placeholders; a bad connection shows a message and "Try again"
 
 ## Routes
 
-| Route        | Access        | Description                                                                  |
-| ------------ | ------------- | ---------------------------------------------------------------------------- |
-| `/`          | Public        | Login / sign up                                                              |
-| `/measure`   | Public        | Record BP readings — guests use session storage, logged-in users see chart   |
-| `/dashboard` | Authenticated | Tabbed hub: record BP / weight / temperature, combined chart, history tables |
+| Route           | Access        | Description                                                      |
+| --------------- | ------------- | ---------------------------------------------------------------- |
+| `/`             | Public        | Overview, or the sign-in form for someone who isn't signed in    |
+| `/pressure`     | Public        | Blood pressure; a guest's readings stay in the browser tab       |
+| `/weight`       | Authenticated | Weight                                                           |
+| `/temperature`  | Authenticated | Temperature                                                      |
+| `/compare`      | Authenticated | All measurement types in one chart                               |
+| `/settings`     | Public        | Language, theme and sign out                                     |
+| `/dashboard`    | Public        | Old address, leads to `/`                                        |
+| `/measure`      | Public        | Old address, leads to `/pressure`                                |
 
 ## Getting Started
 
@@ -169,7 +175,10 @@ They open the app's screens with `renderApp` and use them as a person would. Sup
 - start signed in (`signedIn`) or add an account to sign in with (`addAccount`)
 - add readings (`addReadings`) and check what was saved (`readings`)
 - make loading, adding, editing or deleting fail (`fail`, or `failNext` for one call), work without the app hearing back (`loseNextResponse`), or wait for an answer (`hold`)
+- keep signing in waiting (`holdSignIn`)
 - change account from outside the screen (`switchTo`) or edit a reading as if on another device (`edit`)
+
+`tests/connection.test.tsx` uses the real Supabase client with a stand-in for the network instead, because the client's own retries are part of what it checks. `renderPublished` shows a page as it is before any script runs.
 
 Check what a person can see or what was saved, not component internals.
 
@@ -200,20 +209,19 @@ Go to **Settings → Pages** → Source: **GitHub Actions**.
 
 ```
 app/
-  page.tsx              # Login / sign up
-  measure/              # Record BP readings (public, guest-friendly)
-  dashboard/            # Authenticated hub: BP + weight + temperature tabs, combined chart
-  weight/               # Redirects to the dashboard
-  temperature/          # Redirects to the dashboard
+  globals.css           # The two themes: every colour in the app
+  page.tsx              # Overview, or sign-in
+  pressure/ weight/ temperature/ compare/ settings/  # The other pages
+  dashboard/ measure/   # Old addresses that lead to the new pages
 api/
   accountReadings.ts    # Account readings: loads, adds, edits and deletes readings of any type (RTK Query)
 components/
-  auth/                 # LoginForm
+  auth/                 # LoginForm, SignInGate (what a page shows until it is known who is signed in)
   graph/                # Combined multi-series chart (Graph, MultiSeriesLineChart, ChartToggleButtons)
   history/              # BP history table with sort and period filter
   measure/              # BP measure form + local readings list
-  nav/                  # NavMenu, ThemeSwitch, LocaleSwitch
-  shared/               # Reusable primitives (LoadingSpinner, ErrorAlert, SortableHead,
+  nav/                  # AppFrame (name, tabs, Settings), ThemeSwitch, LocaleSwitch
+  shared/               # Reusable primitives (PageState: loading, connection error or content; LoadingSpinner, ErrorAlert, SortableHead,
   |                     #   HistoryPagination, DeleteConfirmDialog, ReadingTableRow, ReadingDialog, …)
   temperature/          # TemperatureForm, TemperatureHistory, TemperatureTableRow
   ui/                   # UI primitives (shadcn/ui)
@@ -230,6 +238,7 @@ tests/                  # Screen tests, and measurement type rules tested direct
   support/              # Supabase stand-in, app renderer and test setup
 utils/
   supabaseClientBrowser.ts  # Browser Supabase client (anon key + RLS)
+  connection.ts             # Time limits and retries of the Supabase client
   categoryColors.ts         # Text colour of each category
   chart.ts                  # BP data transformation
   measurementsChart.ts      # Weight & temperature data transformation

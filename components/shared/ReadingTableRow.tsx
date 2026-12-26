@@ -36,7 +36,7 @@ export const ReadingTableRow = ({ reading, dateFormat, onDelete, editable }: Pro
         <TableCell className="text-sm">
           {formatDate(reading.recorded_at, dateFormat, locale)}
         </TableCell>
-        <TableCell className="text-sm text-gray-600 max-w-[200px] truncate">
+        <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
           {reading.notes || "-"}
         </TableCell>
         <TableCell>
@@ -44,7 +44,7 @@ export const ReadingTableRow = ({ reading, dateFormat, onDelete, editable }: Pro
             variant="ghost"
             size="sm"
             onClick={(e) => { e.stopPropagation(); onDelete(reading.id); }}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="text-destructive hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" />
           </Button>

@@ -1,3 +1,4 @@
+import { AuthApiError } from "@supabase/supabase-js";
 import type { BloodPressure } from "@/interfaces/BloodPressure";
 import type { Temperature } from "@/interfaces/Temperature";
 import type { Weight } from "@/interfaces/Weight";
@@ -31,7 +32,7 @@ let session: Session;
 let failures: Set<string>;
 /** What goes wrong with the next calls of each kind, in order. */
 let mishaps: { call: string; kind: "fails" | "loses its response" }[];
-/** Calls that wait before they are answered, by kind. */
+/** Calls that wait before they are answered, by kind: "table:operation" or "sign in". */
 let held: Map<string, Promise<void>>;
 const listeners = new Set<AuthListener>();
 
@@ -254,9 +255,11 @@ export const client = {
       return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
     },
     signInWithPassword: async ({ email, password }: { email: string; password: string }) => {
+      await held.get("sign in");
       const account = accounts.find((a) => a.user.email === email && a.password === password);
       if (!account) {
-        return { data: { user: null }, error: new Error("Invalid login credentials") };
+        const error = new AuthApiError("Invalid login credentials", 400, "invalid_credentials");
+        return { data: { user: null }, error };
       }
       setSession("SIGNED_IN", { user: account.user });
       return { data: { user: account.user }, error: null };
@@ -272,6 +275,15 @@ export const client = {
       return { error: null };
     },
   },
+};
+
+const holdCall = (call: string) => {
+  let answer = () => {};
+  held.set(call, new Promise((resolve) => (answer = resolve)));
+  return () => {
+    held.delete(call);
+    answer();
+  };
 };
 
 /** What tests use to prepare and inspect the stand-in. */
@@ -323,13 +335,12 @@ export const fakeSupabase = {
 
   /** Leave calls of this kind unanswered, as on a slow connection, until the returned function is called. */
   hold(table: TableName, operation: Operation) {
-    const call = `${table}:${operation}`;
-    let answer = () => {};
-    held.set(call, new Promise((resolve) => (answer = resolve)));
-    return () => {
-      held.delete(call);
-      answer();
-    };
+    return holdCall(`${table}:${operation}`);
+  },
+
+  /** Leave signing in unanswered until the returned function is called. */
+  holdSignIn() {
+    return holdCall("sign in");
   },
 
   /** Change the session from outside the screen, as another tab or an emailed link would. */

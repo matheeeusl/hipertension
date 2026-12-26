@@ -5,7 +5,7 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { isAuthError, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -13,12 +13,30 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/contexts/LocaleContext";
+import { LocaleSwitch } from "@/components/nav/LocaleSwitch";
+import type { Translations } from "@/locales/en";
+
+type Problem = keyof Translations["auth"]["problems"];
+
+const problemByCode: Record<string, Problem> = {
+  invalid_credentials: "credentials",
+  email_not_confirmed: "notConfirmed",
+  user_already_exists: "emailTaken",
+  email_exists: "emailTaken",
+  over_request_rate_limit: "tooManyAttempts",
+  over_email_send_rate_limit: "tooManyAttempts",
+};
+
+const problemOf = (error: unknown): Problem => {
+  if (isAuthRetryableFetchError(error)) return "connection";
+  return (isAuthError(error) && error.code && problemByCode[error.code]) || "other";
+};
 
 export const LoginForm = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const { signIn, signUp } = useAuth();
   const { t } = useLocale();
-  const router = useRouter();
+  const [problem, setProblem] = useState<Problem>();
 
   const AuthSchema = z.object({
     email: z.string().email(t.auth.emailInvalid),
@@ -43,27 +61,32 @@ export const LoginForm = () => {
   }, [t]);
 
   const onSubmit: SubmitHandler<AuthFormData> = async ({ email, password }) => {
+    setProblem(undefined);
     try {
       if (isSignUp) {
         await signUp(email, password);
         toast.success(t.auth.accountCreated);
       } else {
+        // The Overview takes this form's place as soon as the person is signed in.
         await signIn(email, password);
-        router.push("/measure");
       }
     } catch (error: unknown) {
-      toast.error((error as Error).message);
+      console.error("Could not sign in or create an account:", error);
+      setProblem(problemOf(error));
     }
   };
 
   return (
-    <div className="flex justify-center items-center h-screen">
+    <div className="flex justify-center py-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <h2 className="text-xl font-semibold">
-            {isSignUp ? t.auth.createAccount : t.auth.signIn}
-          </h2>
-          <p className="text-sm text-gray-500">
+          <div className="flex items-center justify-between">
+            <h1 className="text-xl font-semibold">
+              {isSignUp ? t.auth.createAccount : t.auth.signIn}
+            </h1>
+            <LocaleSwitch />
+          </div>
+          <p className="text-sm text-muted-foreground">
             {isSignUp ? t.auth.startTracking : t.auth.welcomeBack}
           </p>
         </CardHeader>
@@ -78,7 +101,7 @@ export const LoginForm = () => {
                 {...register("email")}
               />
               {errors.email && (
-                <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>
+                <p className="text-destructive text-xs mt-1">{errors.email.message}</p>
               )}
             </div>
             <div>
@@ -90,29 +113,39 @@ export const LoginForm = () => {
                 {...register("password")}
               />
               {errors.password && (
-                <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>
+                <p className="text-destructive text-xs mt-1">{errors.password.message}</p>
               )}
             </div>
             <CardFooter className="p-0 flex flex-col gap-3">
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {problem && (
+                <p role="alert" className="w-full text-sm text-destructive">
+                  {t.auth.problems[problem]}
+                </p>
+              )}
+              <Button type="submit" className="w-full disabled:opacity-80" disabled={isSubmitting}>
                 {isSubmitting
                   ? isSignUp
                     ? t.auth.creatingAccount
                     : t.auth.signingIn
+                  : problem === "connection"
+                  ? t.pageState.tryAgain
                   : isSignUp
                   ? t.auth.createAccount
                   : t.auth.signIn}
               </Button>
               <button
                 type="button"
-                onClick={() => setIsSignUp(!isSignUp)}
-                className="text-sm text-gray-500 hover:text-gray-700 underline"
+                onClick={() => {
+                  setIsSignUp(!isSignUp);
+                  setProblem(undefined);
+                }}
+                className="text-sm text-muted-foreground hover:text-foreground underline"
               >
                 {isSignUp ? t.auth.alreadyHaveAccount : t.auth.dontHaveAccount}
               </button>
               <Link
-                href="/measure"
-                className="text-sm text-gray-400 hover:text-gray-600"
+                href="/pressure"
+                className="text-sm text-muted-foreground hover:text-foreground"
               >
                 {t.auth.continueWithout}
               </Link>

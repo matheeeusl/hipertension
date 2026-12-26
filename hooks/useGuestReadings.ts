@@ -94,7 +94,7 @@ export interface MoveResult {
  * Moving starts only with `move`, always to the account named by `email`.
  */
 export const useGuestReadingsMove = () => {
-  const { user, loading } = useAuth();
+  const { user, status } = useAuth();
   const readings = useStoredReadings();
   const declinedBy = useSyncExternalStore(
     subscribe,
@@ -105,7 +105,7 @@ export const useGuestReadingsMove = () => {
   const [attempt, setAttempt] = useState<{ userId: string; result?: MoveResult }>();
 
   // Each sign-in asks again, so signing out forgets the answer.
-  const signedOut = !loading && !user;
+  const signedOut = status === "signedOut";
   useEffect(() => {
     if (!signedOut) return;
     write(DECLINED_KEY, null);

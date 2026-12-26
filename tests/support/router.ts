@@ -10,7 +10,7 @@ const push = (next: string) => {
   listeners.forEach((listener) => listener());
 };
 
-const router = { push };
+const router = { push, replace: push };
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -21,4 +21,4 @@ const subscribe = (listener: () => void) => {
 
 export const goTo = push;
 export const useRouter = () => router;
-export const usePathname = () => useSyncExternalStore(subscribe, () => path);
+export const usePathname = () => useSyncExternalStore(subscribe, () => path, () => path);

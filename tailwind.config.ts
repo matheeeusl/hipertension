@@ -42,6 +42,13 @@ export default {
   				DEFAULT: 'hsl(var(--destructive))',
   				foreground: 'hsl(var(--destructive-foreground))'
   			},
+  			placeholder: 'hsl(var(--placeholder))',
+  			field: 'hsl(var(--field))',
+  			good: 'hsl(var(--good))',
+  			warning: 'hsl(var(--warning))',
+  			serious: 'hsl(var(--serious))',
+  			critical: 'hsl(var(--critical))',
+  			cool: 'hsl(var(--cool))',
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
@@ -49,8 +56,7 @@ export default {
   				'1': 'hsl(var(--chart-1))',
   				'2': 'hsl(var(--chart-2))',
   				'3': 'hsl(var(--chart-3))',
-  				'4': 'hsl(var(--chart-4))',
-  				'5': 'hsl(var(--chart-5))'
+  				'4': 'hsl(var(--chart-4))'
   			}
   		},
   		borderRadius: {

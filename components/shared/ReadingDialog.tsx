@@ -118,11 +118,11 @@ export const ReadingDialog = ({ reading, open, onOpenChange, editable = false }:
                     id="edit-systolic"
                     type="text"
                     inputMode="numeric"
-                    className={cn(errors.systolic_pressure && "border-red-500")}
+                    className={cn(errors.systolic_pressure && "border-destructive")}
                     {...register("systolic_pressure")}
                   />
                   {errors.systolic_pressure && (
-                    <p className="text-red-500 text-xs mt-1">{errors.systolic_pressure.message}</p>
+                    <p className="text-destructive text-xs mt-1">{errors.systolic_pressure.message}</p>
                   )}
                 </div>
                 <div className="flex-1">
@@ -131,11 +131,11 @@ export const ReadingDialog = ({ reading, open, onOpenChange, editable = false }:
                     id="edit-diastolic"
                     type="text"
                     inputMode="numeric"
-                    className={cn(errors.diastolic_pressure && "border-red-500")}
+                    className={cn(errors.diastolic_pressure && "border-destructive")}
                     {...register("diastolic_pressure")}
                   />
                   {errors.diastolic_pressure && (
-                    <p className="text-red-500 text-xs mt-1">{errors.diastolic_pressure.message}</p>
+                    <p className="text-destructive text-xs mt-1">{errors.diastolic_pressure.message}</p>
                   )}
                 </div>
               </div>
@@ -147,11 +147,11 @@ export const ReadingDialog = ({ reading, open, onOpenChange, editable = false }:
                   type="text"
                   maxLength={NOTES_MAX_LENGTH}
                   placeholder={t.measure.notesPlaceholder}
-                  className={cn(errors.notes && "border-red-500")}
+                  className={cn(errors.notes && "border-destructive")}
                   {...register("notes")}
                 />
                 {errors.notes && (
-                  <p className="text-red-500 text-xs mt-1">{errors.notes.message}</p>
+                  <p className="text-destructive text-xs mt-1">{errors.notes.message}</p>
                 )}
               </div>
 

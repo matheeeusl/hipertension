@@ -28,19 +28,19 @@ export const ChartToggleButtons = ({
   const { t } = useLocale();
 
   return (
-    <div className="flex justify-end gap-2 mt-2">
+    <div className="flex flex-wrap justify-end gap-2 mt-2">
       {hasBpData && (
         <button
           onClick={onToggleBp}
           className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
             showBp
-              ? "bg-blue-100 border-blue-400 text-blue-700 dark:bg-blue-900/30 dark:border-blue-600 dark:text-blue-400"
+              ? "bg-secondary border-input text-secondary-foreground"
               : "bg-muted border-border text-muted-foreground"
           }`}
         >
           <span
             className="inline-block w-2 h-2 rounded-full"
-            style={{ backgroundColor: showBp ? "rgb(54, 162, 235)" : "currentColor" }}
+            style={{ backgroundColor: showBp ? "hsl(var(--chart-1))" : "currentColor" }}
           />
           {showBp ? t.graph.hideBp : t.graph.showBp}
         </button>
@@ -50,13 +50,13 @@ export const ChartToggleButtons = ({
           onClick={onToggleWeight}
           className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
             showWeight
-              ? "bg-green-100 border-green-400 text-green-700 dark:bg-green-900/30 dark:border-green-600 dark:text-green-400"
+              ? "bg-secondary border-input text-secondary-foreground"
               : "bg-muted border-border text-muted-foreground"
           }`}
         >
           <span
             className="inline-block w-2 h-2 rounded-full"
-            style={{ backgroundColor: showWeight ? "rgb(34, 197, 94)" : "currentColor" }}
+            style={{ backgroundColor: showWeight ? "hsl(var(--chart-3))" : "currentColor" }}
           />
           {showWeight ? t.graph.hideWeight : t.graph.showWeight}
         </button>
@@ -66,13 +66,13 @@ export const ChartToggleButtons = ({
           onClick={onToggleTemperature}
           className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
             showTemperature
-              ? "bg-orange-100 border-orange-400 text-orange-700 dark:bg-orange-900/30 dark:border-orange-600 dark:text-orange-400"
+              ? "bg-secondary border-input text-secondary-foreground"
               : "bg-muted border-border text-muted-foreground"
           }`}
         >
           <span
             className="inline-block w-2 h-2 rounded-full"
-            style={{ backgroundColor: showTemperature ? "rgb(249, 115, 22)" : "currentColor" }}
+            style={{ backgroundColor: showTemperature ? "hsl(var(--chart-4))" : "currentColor" }}
           />
           {showTemperature ? t.graph.hideTemperature : t.graph.showTemperature}
         </button>

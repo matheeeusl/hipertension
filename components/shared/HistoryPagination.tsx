@@ -18,7 +18,7 @@ export const HistoryPagination = ({ page, totalPages, onPrev, onNext }: Props) =
       <Button variant="outline" size="sm" onClick={onPrev} disabled={page === 1}>
         {t.history.previous}
       </Button>
-      <span className="text-sm text-gray-500">
+      <span className="text-sm text-muted-foreground">
         {t.history.page} {page} {t.history.of} {totalPages}
       </span>
       <Button variant="outline" size="sm" onClick={onNext} disabled={page === totalPages}>

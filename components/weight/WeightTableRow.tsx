@@ -89,7 +89,7 @@ export const WeightTableRow = ({ reading, onDelete }: Props) => {
         <TableCell className="text-sm">
           {formatDate(reading.recorded_at, "MMM dd, yyyy HH:mm", locale)}
         </TableCell>
-        <TableCell className="text-sm text-gray-600 max-w-[200px] truncate">
+        <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
           {reading.notes || "-"}
         </TableCell>
         <TableCell>
@@ -97,7 +97,7 @@ export const WeightTableRow = ({ reading, onDelete }: Props) => {
             variant="ghost"
             size="sm"
             onClick={(e) => { e.stopPropagation(); onDelete(reading.id); }}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="text-destructive hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -124,11 +124,11 @@ export const WeightTableRow = ({ reading, onDelete }: Props) => {
                     id="edit-weight"
                     type="text"
                     inputMode="decimal"
-                    className={cn(errors.weight && "border-red-500")}
+                    className={cn(errors.weight && "border-destructive")}
                     {...register("weight")}
                   />
                   {errors.weight && (
-                    <p className="text-red-500 text-xs mt-1">{errors.weight.message}</p>
+                    <p className="text-destructive text-xs mt-1">{errors.weight.message}</p>
                   )}
                 </div>
 
@@ -139,11 +139,11 @@ export const WeightTableRow = ({ reading, onDelete }: Props) => {
                     type="text"
                     maxLength={NOTES_MAX_LENGTH}
                     placeholder={t.weight.notesPlaceholder}
-                    className={cn(errors.notes && "border-red-500")}
+                    className={cn(errors.notes && "border-destructive")}
                     {...register("notes")}
                   />
                   {errors.notes && (
-                    <p className="text-red-500 text-xs mt-1">{errors.notes.message}</p>
+                    <p className="text-destructive text-xs mt-1">{errors.notes.message}</p>
                   )}
                 </div>
 

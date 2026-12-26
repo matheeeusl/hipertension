@@ -86,11 +86,11 @@ export const WeightForm = () => {
                   inputMode="decimal"
                   id="weight"
                   placeholder="70.5"
-                  className={cn("w-full", errors.weight && "border-red-500")}
+                  className={cn("w-full", errors.weight && "border-destructive")}
                   {...register("weight")}
                 />
                 {errors.weight && (
-                  <p className="text-red-500 text-xs mt-1">{errors.weight.message}</p>
+                  <p className="text-destructive text-xs mt-1">{errors.weight.message}</p>
                 )}
               </div>
               <div className="flex-1 min-w-48">
@@ -111,11 +111,11 @@ export const WeightForm = () => {
                 id="notes"
                 maxLength={NOTES_MAX_LENGTH}
                 placeholder={t.weight.notesPlaceholder}
-                className={cn(errors.notes && "border-red-500")}
+                className={cn(errors.notes && "border-destructive")}
                 {...register("notes")}
               />
               {errors.notes && (
-                <p className="text-red-500 text-xs mt-1">{errors.notes.message}</p>
+                <p className="text-destructive text-xs mt-1">{errors.notes.message}</p>
               )}
             </div>
           </div>

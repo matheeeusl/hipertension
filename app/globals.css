@@ -2,63 +2,85 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
+/*
+ * The two themes. Every colour in the app comes from here, through the names in
+ * tailwind.config.ts. Text colours have a contrast of at least 4.5 on both
+ * --background and --card.
+ */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    /* A light theme that isn't too bright. */
+    --background: 225 41% 83.3%;
+    --foreground: 230 66% 18.2%;
+    --card: 224 44% 88.0%;
+    --card-foreground: 230 66% 18.2%;
+    --popover: 224 44% 88.0%;
+    --popover-foreground: 230 66% 18.2%;
+    --primary: 231 63% 44.3%;
+    --primary-foreground: 0 0% 100.0%;
+    --secondary: 226 36% 74.7%;
+    --secondary-foreground: 230 66% 18.2%;
+    --muted: 224 44% 88.0%;
+    --muted-foreground: 230 30% 36.3%;
+    --accent: 226 36% 74.7%;
+    --accent-foreground: 230 66% 18.2%;
+    --destructive: 0 75% 34.1%;
+    --destructive-foreground: 0 0% 100.0%;
+    --border: 226 36% 74.7%;
+    /* Form fields: their background and edge. */
+    --field: 222 48% 91.8%;
+    --input: 228 26% 53.7%;
+    --ring: 231 63% 44.3%;
+    /* Blocks that stand for content while it loads. */
+    --placeholder: 226 34% 67.3%;
+    /* Categories, as text and on scales. */
+    --good: 146 85% 18.8%;
+    --warning: 40 100% 20.6%;
+    --serious: 20 88% 28.8%;
+    --critical: 0 75% 34.1%;
+    --cool: 214 74% 33.3%;
+    /* Chart lines: systolic, diastolic, weight, temperature. */
+    --chart-1: 214 72% 43.1%;
+    --chart-2: 17 76% 42.7%;
+    --chart-3: 167 100% 24.5%;
+    --chart-4: 40 100% 28.0%;
     --radius: 0.5rem;
   }
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --background: 232 55% 12.9%;
+    --foreground: 233 100% 96.7%;
+    --card: 232 51% 20.8%;
+    --card-foreground: 233 100% 96.7%;
+    --popover: 232 51% 20.8%;
+    --popover-foreground: 233 100% 96.7%;
+    --primary: 231 100% 79.8%;
+    --primary-foreground: 232 55% 12.9%;
+    --secondary: 232 41% 33.3%;
+    --secondary-foreground: 233 100% 96.7%;
+    --muted: 232 51% 20.8%;
+    --muted-foreground: 230 43% 75.3%;
+    --accent: 232 41% 33.3%;
+    --accent-foreground: 233 100% 96.7%;
+    --destructive: 2 100% 76.1%;
+    --destructive-foreground: 232 55% 12.9%;
+    --border: 232 41% 33.3%;
+    /* Form fields: their background and edge. */
+    --field: 232 55% 12.9%;
+    --input: 231 37% 55.7%;
+    --ring: 231 100% 79.8%;
+    /* Blocks that stand for content while it loads. */
+    --placeholder: 232 35% 44.5%;
+    /* Categories, as text and on scales. */
+    --good: 139 50% 57.5%;
+    --warning: 41 71% 58.4%;
+    --serious: 23 85% 66.9%;
+    --critical: 2 100% 76.1%;
+    --cool: 213 85% 73.5%;
+    /* Chart lines: systolic, diastolic, weight, temperature. */
+    --chart-1: 211 84% 56.5%;
+    --chart-2: 20 80% 52.4%;
+    --chart-3: 169 100% 32.9%;
+    --chart-4: 40 95% 42.2%;
   }
 }
 
@@ -68,5 +90,9 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 }

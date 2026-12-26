@@ -92,7 +92,7 @@ export const TemperatureHistory = () => {
               onClick={() => setUnit("C")}
               className={`px-2 py-1 text-xs font-medium transition-colors ${
                 unit === "C"
-                  ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground"
               }`}
             >
@@ -102,14 +102,14 @@ export const TemperatureHistory = () => {
               onClick={() => setUnit("F")}
               className={`px-2 py-1 text-xs font-medium transition-colors ${
                 unit === "F"
-                  ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground"
               }`}
             >
               °F
             </button>
           </div>
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted-foreground">
             {processedData.length}{" "}
             {processedData.length !== 1 ? t.temperature.readings : t.temperature.reading}
           </span>
@@ -117,7 +117,7 @@ export const TemperatureHistory = () => {
       </div>
 
       {processedData.length === 0 ? (
-        <div className="text-center py-8 text-gray-500">
+        <div className="text-center py-8 text-muted-foreground">
           {data.length === 0 ? t.temperature.noReadings : t.temperature.noReadingsForPeriod}
         </div>
       ) : (

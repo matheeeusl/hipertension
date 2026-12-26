@@ -28,16 +28,21 @@ const menu = {
   "pt-BR": { button: "Exportar", csv: "Exportar como CSV", pdf: "Exportar como PDF" },
 };
 
+const pages = {
+  blood_pressure_readings: "/pressure",
+  weight_readings: "/weight",
+  temperature_readings: "/temperature",
+} as const;
+
 /** Opens the history of one measurement type. */
 const openHistory = async (
   table: TableName,
   readings: Parameters<typeof fakeSupabase.addReadings>[2],
-  { locale = "en", tab }: { locale?: Locale; tab?: string } = {},
+  { locale = "en" }: { locale?: Locale } = {},
 ) => {
   localStorage.setItem("locale", locale);
   fakeSupabase.addReadings(table, fakeSupabase.signedIn().id, readings);
-  const user = renderApp("/dashboard");
-  if (tab) await user.click(await screen.findByRole("button", { name: tab }));
+  const user = renderApp(pages[table]);
   await screen.findByRole("button", { name: menu[locale].button });
   return user;
 };
@@ -60,7 +65,6 @@ const cases = [
     locale: "en",
     table: "blood_pressure_readings",
     readings: bloodPressure,
-    tab: "Monitoring",
     file: "blood-pressure-history-all-data",
     rows: [
       "Date,Time,Systolic (mmHg),Diastolic (mmHg),Category,Notes",
@@ -72,7 +76,6 @@ const cases = [
     locale: "pt-BR",
     table: "blood_pressure_readings",
     readings: bloodPressure,
-    tab: "Monitoramento",
     file: "historico-de-pressao-arterial-todos-os-dados",
     rows: [
       "Data,Hora,Sistólica (mmHg),Diastólica (mmHg),Categoria,Observações",
@@ -84,7 +87,6 @@ const cases = [
     locale: "en",
     table: "weight_readings",
     readings: weight,
-    tab: "Weight",
     file: "weight-history-all-data",
     rows: [
       "Date,Time,Weight (kg),Notes",
@@ -96,7 +98,6 @@ const cases = [
     locale: "pt-BR",
     table: "weight_readings",
     readings: weight,
-    tab: "Peso",
     file: "historico-de-peso-todos-os-dados",
     rows: [
       "Data,Hora,Peso (kg),Observações",
@@ -108,7 +109,6 @@ const cases = [
     locale: "en",
     table: "temperature_readings",
     readings: temperature,
-    tab: "Temperature",
     file: "temperature-history-all-data",
     rows: [
       "Date,Time,Temperature (°F),Category,Notes",
@@ -120,7 +120,6 @@ const cases = [
     locale: "pt-BR",
     table: "temperature_readings",
     readings: temperature,
-    tab: "Temperatura",
     file: "historico-de-temperatura-todos-os-dados",
     rows: [
       "Data,Hora,Temperatura (°C),Categoria,Observações",
@@ -130,9 +129,9 @@ const cases = [
   },
 ] as const;
 
-describe.each(cases)("$table export ($locale)", ({ locale, table, readings, tab, file, rows }) => {
+describe.each(cases)("$table export ($locale)", ({ locale, table, readings, file, rows }) => {
   it("gives the readings as CSV, as shown and in the chosen language", async () => {
-    const user = await openHistory(table, [...readings], { locale, tab });
+    const user = await openHistory(table, [...readings], { locale });
 
     const { name, text } = await exportedFile(user, menu[locale].button, menu[locale].csv);
 
@@ -144,7 +143,7 @@ describe.each(cases)("$table export ($locale)", ({ locale, table, readings, tab,
     vi.spyOn(console, "error").mockImplementation(() => {});
     // Capturing always fails here, because jsdom has no canvas.
     chart.breaks = step === "drawn";
-    const user = await openHistory(table, [...readings], { locale, tab });
+    const user = await openHistory(table, [...readings], { locale });
     // Recharts keeps one hidden element for measuring text, shared by all its charts.
     const page = () =>
       [...document.body.children].filter(({ id }) => id !== "recharts_measurement_span");
@@ -166,7 +165,7 @@ describe.each(cases)("$table export ($locale)", ({ locale, table, readings, tab,
 
 describe("exported CSV", () => {
   it("uses the temperature unit chosen on the screen", async () => {
-    const user = await openHistory("temperature_readings", temperature, { tab: "Temperature" });
+    const user = await openHistory("temperature_readings", temperature);
     await user.click(screen.getAllByRole("button", { name: "°C" }).at(-1)!);
     expect(await screen.findByRole("cell", { name: "37.3 °C" })).toBeVisible();
 
@@ -188,7 +187,6 @@ describe("exported CSV", () => {
         { weight: 71, recorded_at: daysAgo(3) },
         { weight: 72, recorded_at: daysAgo(40) },
       ],
-      { tab: "Weight" },
     );
     await user.click(screen.getAllByRole("button", { name: "Last Week" }).at(-1)!);
     await user.click(within(screen.getByRole("table")).getByText(/^Weight/));
@@ -200,7 +198,7 @@ describe("exported CSV", () => {
   });
 
   it("opens with the right accents in Excel", async () => {
-    const user = await openHistory("weight_readings", weight, { tab: "Weight" });
+    const user = await openHistory("weight_readings", weight);
     const { file } = await exportedFile(user, "Export", "Export as CSV");
     // Excel reads a file as UTF-8 only if it starts with this mark.
     expect([...new Uint8Array(await file.arrayBuffer())].slice(0, 3)).toEqual([0xef, 0xbb, 0xbf]);
@@ -224,7 +222,6 @@ describe("exported CSV", () => {
     const user = await openHistory(
       "weight_readings",
       [{ weight: 70, recorded_at: at(1, 8, 5), notes: note }],
-      { tab: "Weight" },
     );
     const { text } = await exportedFile(user, "Export", "Export as CSV");
     expect(text).toBe(`Date,Time,Weight (kg),Notes\n2026-06-01,08:05,70.00,${cell}`);

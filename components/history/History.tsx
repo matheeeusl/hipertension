@@ -155,7 +155,7 @@ export const History = () => {
             selected={period}
             onSelect={handlePeriodChange}
           />
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted-foreground">
             {processedData.length}{" "}
             {processedData.length !== 1 ? t.history.readings : t.history.reading}
           </span>
@@ -164,7 +164,7 @@ export const History = () => {
       </div>
 
       {processedData.length === 0 ? (
-        <div className="text-center py-8 text-gray-500">
+        <div className="text-center py-8 text-muted-foreground">
           {data.length === 0 ? t.history.noReadings : t.history.noReadingsForPeriod}
         </div>
       ) : (
@@ -203,7 +203,7 @@ export const History = () => {
           >
             {t.history.previous}
           </Button>
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted-foreground">
             {t.history.page} {page} {t.history.of} {totalPages}
           </span>
           <Button
@@ -234,7 +234,7 @@ export const History = () => {
             <AlertDialogCancel>{t.history.deleteCancel}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteConfirm}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {t.history.deleteButton}
             </AlertDialogAction>
