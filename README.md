@@ -203,8 +203,8 @@ app/
   page.tsx              # Login / sign up
   measure/              # Record BP readings (public, guest-friendly)
   dashboard/            # Authenticated hub: BP + weight + temperature tabs, combined chart
-  weight/               # Dedicated weight recording and history (auth only)
-  temperature/          # Dedicated temperature recording and history (auth only)
+  weight/               # Redirects to the dashboard
+  temperature/          # Redirects to the dashboard
 api/
   bloodPressureApi.ts   # RTK Query API (BP CRUD)
   weightApi.ts          # RTK Query API (weight CRUD)
@@ -217,9 +217,9 @@ components/
   nav/                  # NavMenu, ThemeSwitch, LocaleSwitch
   shared/               # Reusable primitives (LoadingSpinner, ErrorAlert, SortableHead,
   |                     #   HistoryPagination, DeleteConfirmDialog, ReadingTableRow, ReadingDialog, …)
-  temperature/          # TemperatureForm, TemperatureHistory, TemperatureTableRow, TemperatureGraph
+  temperature/          # TemperatureForm, TemperatureHistory, TemperatureTableRow
   ui/                   # UI primitives (shadcn/ui)
-  weight/               # WeightForm, WeightHistory, WeightTableRow, WeightGraph
+  weight/               # WeightForm, WeightHistory, WeightTableRow
   wrapper/              # Redux Provider wrapper
 hooks/
   useAuth.ts            # Supabase Auth state
@@ -241,6 +241,8 @@ utils/
   measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories
   readingSchema.ts          # Form checks and messages for values and notes
   formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
+  periodFilter.ts           # Cutoff date of each history period
+  exportUtils.ts            # CSV and PDF exports
 ```
 
 ## Validation Rules
