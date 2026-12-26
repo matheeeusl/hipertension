@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { BloodPressure } from "@/interfaces/BloodPressure";
 import { useBloodPressure } from "@/hooks/useBloodPressure";
+import { usePagination } from "@/hooks/usePagination";
 import { toast } from "sonner";
 import { useLocale } from "@/contexts/LocaleContext";
 import { getBPCategory } from "@/utils/bpCategory";
@@ -77,7 +78,6 @@ export const History = ({ userId }: { userId: string }) => {
   const { data, error, isLoading, deleteReading } = useBloodPressure(userId);
   const { t } = useLocale();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [period, setPeriod] = useState<FilterPeriod>("all");
@@ -137,11 +137,7 @@ export const History = ({ userId }: { userId: string }) => {
     return result;
   }, [data, period, sortColumn, sortDirection, t.history.categories]);
 
-  const totalPages = useMemo(() => Math.max(1, Math.ceil(processedData.length / PAGE_SIZE)), [processedData.length]);
-  const paginatedData = useMemo(
-    () => processedData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [processedData, page]
-  );
+  const { page, totalPages, pageItems, setPage } = usePagination(processedData, PAGE_SIZE);
 
   const handleExportCSV = () => {
     exportBPToCSV(processedData, period, t);
@@ -226,7 +222,7 @@ export const History = ({ userId }: { userId: string }) => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedData.map((reading: BloodPressure) => (
+            {pageItems.map((reading: BloodPressure) => (
               <ReadingTableRow
                 key={reading.id}
                 reading={reading}

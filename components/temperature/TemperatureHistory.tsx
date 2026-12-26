@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Temperature } from "@/interfaces/Temperature";
 import { useTemperature } from "@/hooks/useTemperature";
+import { usePagination } from "@/hooks/usePagination";
 import { toast } from "sonner";
 import { useLocale } from "@/contexts/LocaleContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -36,7 +37,6 @@ export const TemperatureHistory = ({ userId }: { userId: string }) => {
   const { t, locale } = useLocale();
   const [unit, setUnit] = useState<TempUnit>(locale === "en" ? "F" : "C");
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [period, setPeriod] = useState<FilterPeriod>("all");
@@ -70,8 +70,7 @@ export const TemperatureHistory = ({ userId }: { userId: string }) => {
     return result;
   }, [data, period, sortColumn, sortDirection]);
 
-  const totalPages = useMemo(() => Math.max(1, Math.ceil(processedData.length / PAGE_SIZE)), [processedData.length]);
-  const paginatedData = useMemo(() => processedData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [processedData, page]);
+  const { page, totalPages, pageItems, setPage } = usePagination(processedData, PAGE_SIZE);
 
   const unitLabel = unit === "C" ? t.temperature.unitCelsius : t.temperature.unitFahrenheit;
 
@@ -180,7 +179,7 @@ export const TemperatureHistory = ({ userId }: { userId: string }) => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedData.map((reading: Temperature) => (
+            {pageItems.map((reading: Temperature) => (
               <TemperatureTableRow
                 key={reading.id}
                 reading={reading}
