@@ -237,7 +237,8 @@ utils/
   readingSchema.ts          # Form checks and messages for values and notes
   formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
   periodFilter.ts           # Cutoff date of each history period
-  exportUtils.ts            # CSV and PDF exports
+  readingExport.tsx         # CSV and PDF exports of any measurement type
+  captureChart.ts           # Turns a chart into a picture for the PDF
 ```
 
 ## Validation Rules

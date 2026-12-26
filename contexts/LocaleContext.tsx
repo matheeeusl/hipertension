@@ -1,10 +1,8 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { en, Translations } from "@/locales/en";
-import { ptBR } from "@/locales/pt-BR";
-
-export type Locale = "en" | "pt-BR";
+import { translations, type Locale } from "@/locales";
+import type { Translations } from "@/locales/en";
 
 interface LocaleContextType {
   locale: Locale;
@@ -14,7 +12,7 @@ interface LocaleContextType {
 
 const LocaleContext = createContext<LocaleContextType>({
   locale: "en",
-  t: en,
+  t: translations.en,
   setLocale: () => {},
 });
 
@@ -33,7 +31,7 @@ export const LocaleProvider = ({ children }: { children: ReactNode }) => {
     setLocaleState(newLocale);
   };
 
-  const t = locale === "pt-BR" ? ptBR : en;
+  const t = translations[locale];
 
   return (
     <LocaleContext.Provider value={{ locale, t, setLocale }}>

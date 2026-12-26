@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { createRoot } from "react-dom/client";
 import { ChevronsUpDown, ChevronUp, ChevronDown } from "lucide-react";
 import {
   Table,
@@ -33,13 +32,6 @@ import { BPCitationFooter } from "@/components/shared/BPCitationFooter";
 import { ReadingTableRow } from "@/components/shared/ReadingTableRow";
 import { FilterButtonGroup } from "@/components/shared/FilterButtonGroup";
 import { ExportMenu } from "@/components/shared/ExportMenu";
-import { OffscreenChart } from "@/components/shared/OffscreenChart";
-import {
-  exportBPToCSV,
-  exportBPToPDF,
-  captureChartImage,
-} from "@/utils/exportUtils";
-import { transformBloodPressureData } from "@/utils/chart";
 import { FilterPeriod, getPeriodCutoff } from "@/utils/periodFilter";
 
 const PAGE_SIZE = 5;
@@ -81,7 +73,6 @@ export const History = () => {
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [period, setPeriod] = useState<FilterPeriod>("all");
-  const [isExporting, setIsExporting] = useState(false);
 
   const filterOptions = useMemo(
     () => (Object.entries(t.graph.filters) as [FilterPeriod, string][]).map(([value, label]) => ({ value, label })),
@@ -139,32 +130,6 @@ export const History = () => {
 
   const { page, totalPages, pageItems, setPage } = usePagination(processedData, PAGE_SIZE);
 
-  const handleExportCSV = () => {
-    exportBPToCSV(processedData, period, t);
-  };
-
-  const handleExportPDF = async () => {
-    setIsExporting(true);
-    try {
-      const chartData = transformBloodPressureData(processedData);
-      const container = document.createElement("div");
-      container.style.cssText = "position:absolute;left:-9999px;top:-9999px;";
-      document.body.appendChild(container);
-      const root = createRoot(container);
-      root.render(<OffscreenChart type="bp" chartData={chartData} />);
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      const imageDataUrl = await captureChartImage(container);
-      root.unmount();
-      document.body.removeChild(container);
-      await exportBPToPDF(processedData, period, imageDataUrl, t);
-    } catch (err) {
-      console.error("Export failed:", err);
-      toast.error("Failed to export PDF");
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
   const handleDeleteConfirm = async () => {
     if (!pendingDeleteId) return;
     try {
@@ -194,13 +159,7 @@ export const History = () => {
             {processedData.length}{" "}
             {processedData.length !== 1 ? t.history.readings : t.history.reading}
           </span>
-          <ExportMenu
-            onExportCSV={handleExportCSV}
-            onExportPDF={handleExportPDF}
-            isExporting={isExporting}
-            disabled={processedData.length === 0}
-            labels={t.export}
-          />
+          <ExportMenu type="bloodPressure" readings={processedData} period={period} />
         </div>
       </div>
 

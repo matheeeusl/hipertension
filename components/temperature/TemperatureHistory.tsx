@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { createRoot } from "react-dom/client";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Temperature } from "@/interfaces/Temperature";
 import { useAccountReadings } from "@/api/accountReadings";
@@ -15,15 +14,8 @@ import { SortableHead } from "@/components/shared/SortableHead";
 import { HistoryPagination } from "@/components/shared/HistoryPagination";
 import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import { ExportMenu } from "@/components/shared/ExportMenu";
-import { OffscreenChart } from "@/components/shared/OffscreenChart";
 import { TemperatureTableRow } from "./TemperatureTableRow";
 import { FilterPeriod, getPeriodCutoff } from "@/utils/periodFilter";
-import {
-  exportTemperatureToCSV,
-  exportTemperatureToPDF,
-  captureChartImage,
-} from "@/utils/exportUtils";
-import { transformTemperatureData } from "@/utils/measurementsChart";
 
 type TempUnit = "C" | "F";
 
@@ -40,7 +32,6 @@ export const TemperatureHistory = () => {
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [period, setPeriod] = useState<FilterPeriod>("all");
-  const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => { setUnit(locale === "en" ? "F" : "C"); }, [locale]);
 
@@ -74,32 +65,6 @@ export const TemperatureHistory = () => {
 
   const unitLabel = unit === "C" ? t.temperature.unitCelsius : t.temperature.unitFahrenheit;
 
-  const handleExportCSV = () => {
-    exportTemperatureToCSV(processedData, period, t);
-  };
-
-  const handleExportPDF = async () => {
-    setIsExporting(true);
-    try {
-      const chartData = transformTemperatureData(processedData);
-      const container = document.createElement("div");
-      container.style.cssText = "position:absolute;left:-9999px;top:-9999px;";
-      document.body.appendChild(container);
-      const root = createRoot(container);
-      root.render(<OffscreenChart type="temperature" chartData={chartData} unit={unit} />);
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      const imageDataUrl = await captureChartImage(container);
-      root.unmount();
-      document.body.removeChild(container);
-      await exportTemperatureToPDF(processedData, period, imageDataUrl, unit, t);
-    } catch (err) {
-      console.error("Export failed:", err);
-      toast.error("Failed to export PDF");
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
   const handleDeleteConfirm = async () => {
     if (!pendingDeleteId) return;
     try {
@@ -121,13 +86,7 @@ export const TemperatureHistory = () => {
         <h3 className="text-lg font-semibold">{t.temperature.historyTitle}</h3>
         <div className="flex flex-wrap items-center gap-3">
           <FilterButtonGroup options={filterOptions} selected={period} onSelect={(p) => { setPeriod(p); setPage(1); }} />
-          <ExportMenu
-            onExportCSV={handleExportCSV}
-            onExportPDF={handleExportPDF}
-            isExporting={isExporting}
-            disabled={processedData.length === 0}
-            labels={t.export}
-          />
+          <ExportMenu type="temperature" readings={processedData} period={period} unit={unit} />
           <div className="flex border rounded-md overflow-hidden">
             <button
               onClick={() => setUnit("C")}

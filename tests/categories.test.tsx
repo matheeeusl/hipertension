@@ -1,5 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { exportedFile } from "./support/exports";
 import { fakeSupabase } from "./support/fakeSupabase";
 import { renderApp } from "./support/renderApp";
 
@@ -30,22 +32,8 @@ const words = {
   },
 };
 
-type User = ReturnType<typeof renderApp>;
-
-/** Uses the export menu and gives the rows of the file, without its headers. */
-const exportedRows = async (user: User, labels: { export: string; csv: string }) => {
-  const files: Blob[] = [];
-  // jsdom has no object URLs.
-  Object.assign(URL, {
-    createObjectURL: (file: Blob) => `blob:${files.push(file)}`,
-    revokeObjectURL: () => {},
-  });
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-  await user.click(screen.getByRole("button", { name: labels.export }));
-  await user.click(screen.getByRole("button", { name: labels.csv }));
-  await waitFor(() => expect(files).toHaveLength(1));
-  return (await files[0].text()).split("\n").slice(1);
-};
+const exportedRows = async (user: UserEvent, labels: { export: string; csv: string }) =>
+  (await exportedFile(user, labels.export, labels.csv)).text.split("\n").slice(1);
 
 describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (locale) => {
   const t = words[locale];
