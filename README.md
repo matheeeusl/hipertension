@@ -42,7 +42,7 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 | `/pressure`     | Public        | Blood pressure; a guest's readings stay in the browser tab       |
 | `/weight`       | Authenticated | Weight                                                           |
 | `/temperature`  | Authenticated | Temperature                                                      |
-| `/compare`      | Authenticated | All measurement types in one chart                               |
+| `/compare`      | Authenticated | Measurement types together: stacked charts, or overlaid in one    |
 | `/settings`     | Public        | Language, theme, temperature unit and sign out                   |
 | `/dashboard`    | Public        | Old address, leads to `/`                                        |
 | `/measure`      | Public        | Old address, leads to `/pressure`                                |
@@ -217,7 +217,9 @@ api/
   accountReadings.ts    # Account readings: loads, adds, edits and deletes readings of any type (RTK Query)
 components/
   auth/                 # LoginForm, SignInGate (what a page shows until it is known who is signed in)
-  graph/                # Combined multi-series chart (Graph, MultiSeriesLineChart, ChartToggleButtons)
+  chart/                # The line chart (ReadingChart: exact values by pointer and keyboard, ChartDrawing: only the picture)
+  compare/              # Compare: StackedCharts, OverlaidChart and the choice of types
+  graph/                # Old combined chart, still shown to guests
   history/              # History of any type: period, list by day with gaps, "Show more"
   measure/              # A guest's list of readings, and the offer to move them to an account
   nav/                  # AppFrame (name, tabs, Settings, Add bar)

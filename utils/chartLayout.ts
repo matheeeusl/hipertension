@@ -22,6 +22,10 @@ export interface ChartLayout {
 
 /** The same for every type, so that charts above each other line up. */
 const MARGIN = { left: 38, right: 12, top: 22, bottom: 30 };
+/** Below the plot of a chart without dates: room for half a dot. */
+const UNDATED_BOTTOM = 8;
+/** What the dates take of a chart's height. */
+export const DATES_HEIGHT = MARGIN.bottom - UNDATED_BOTTOM;
 /** Without axes: room for half a dot. */
 const BARE_MARGIN = { left: 6, right: 6, top: 6, bottom: 6 };
 
@@ -39,13 +43,15 @@ interface Options extends ChartDates {
   unit?: TemperatureUnit;
   /** Dates and values along the edges. Without them it is a small trend. */
   axes?: boolean;
+  /** Without dates below, for charts above another one that has them. Ignored without axes. */
+  dateLabels?: boolean;
 }
 
 export const chartLayout = (
   series: ChartSeries[],
-  { from, to, width, height, locale, unit, axes = true }: Options,
+  { from, to, width, height, locale, unit, axes = true, dateLabels = true }: Options,
 ): ChartLayout => {
-  const margin = axes ? MARGIN : BARE_MARGIN;
+  const margin = !axes ? BARE_MARGIN : dateLabels ? MARGIN : { ...MARGIN, bottom: UNDATED_BOTTOM };
   const plot = {
     left: margin.left,
     right: Math.max(margin.left + 1, width - margin.right),
@@ -68,7 +74,7 @@ export const chartLayout = (
     series,
     x,
     y: ({ type }, value) => place(scales.get(type)!, value),
-    dates: axes
+    dates: axes && dateLabels
       ? dateTicks(from, to, plot.right - plot.left, locale).map(({ time, label }) => ({
           // About half the label's width, to keep the last one inside.
           x: Math.min(x(time), width - label.length * 3.6),

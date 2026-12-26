@@ -26,6 +26,8 @@ export const screenColors: ChartColors = {
 
 /** The space a dot needs to be told apart from the next one. */
 const DOT_SPACE = 9;
+/** Without that room, the space between the marks that tell overlaid lines apart. */
+const MARK_SPACE = 48;
 
 interface Props {
   layout: ChartLayout;
@@ -79,7 +81,7 @@ interface LineProps {
 
 const Line = ({ layout, series, line, colors }: LineProps) => {
   const { points } = series;
-  const color = colors.lines[series.lines[line].field];
+  const { field } = series.lines[line];
   const at = (point: ChartPoint) =>
     `${layout.x(point.time).toFixed(1)} ${layout.y(series, point.values[line]).toFixed(1)}`;
 
@@ -92,51 +94,78 @@ const Line = ({ layout, series, line, colors }: LineProps) => {
   });
 
   const hasRoom = points.length * DOT_SPACE <= layout.plot.right - layout.plot.left;
+  const isOverlaid = layout.series.length > 1;
+  let lastMark = -Infinity;
   // Without room, still the latest one and those that no solid line reaches.
-  const dots = points.filter(
-    (point, i) =>
+  const marked = points.filter((point, i) => {
+    const isNeeded =
       hasRoom ||
       i === points.length - 1 ||
-      ((i === 0 || point.afterGap) && points[i + 1].afterGap),
-  );
+      ((i === 0 || point.afterGap) && points[i + 1].afterGap) ||
+      (isOverlaid && layout.x(point.time) - lastMark >= MARK_SPACE);
+    if (isNeeded) lastMark = layout.x(point.time);
+    return isNeeded;
+  });
   return (
-    <g fill="none" stroke={color} strokeWidth={hasRoom ? 2 : 1.25} strokeLinejoin="round" strokeLinecap="round">
+    <g fill="none" stroke={colors.lines[field]} strokeWidth={hasRoom ? 2 : 1.25} strokeLinejoin="round" strokeLinecap="round">
       <path d={measured} />
       <path d={gaps} strokeDasharray="0.1 6" />
-      {dots.map((point) => (
-        <Dot
+      {marked.map((point) => (
+        <Mark
           key={point.id}
           x={layout.x(point.time)}
           y={layout.y(series, point.values[line])}
-          hollow={line > 0}
-          color={color}
-          surface={colors.surface}
+          field={field}
+          colors={colors}
         />
       ))}
     </g>
   );
 };
 
-interface DotProps {
+/** Each line has its own shape, so that colour isn't all that tells them apart. */
+const shapes: Record<ValueField, "dot" | "ring" | "square" | "triangle"> = {
+  systolic_pressure: "dot",
+  diastolic_pressure: "ring",
+  weight: "square",
+  temperature: "triangle",
+};
+
+interface MarkProps {
   x: number;
   y: number;
-  /** The second line of a series has hollow dots, so that colour isn't all that tells them apart. */
-  hollow: boolean;
-  color: string;
-  surface: string;
+  field: ValueField;
+  colors: ChartColors;
   size?: number;
 }
 
-export const Dot = ({ x, y, hollow, color, surface, size = 3.5 }: DotProps) => (
-  <>
-    <circle cx={x} cy={y} r={size + 1.5} fill={surface} stroke="none" />
-    <circle
-      cx={x}
-      cy={y}
-      r={hollow ? size - 1 : size}
-      fill={hollow ? surface : color}
-      stroke={hollow ? color : "none"}
-      strokeWidth={2}
-    />
-  </>
-);
+/** A reading on a line, with a little space around it. */
+export const Mark = ({ x, y, field, colors, size = 3.5 }: MarkProps) => {
+  const color = colors.lines[field];
+  const space = { stroke: colors.surface, strokeWidth: 3, paintOrder: "stroke" };
+  switch (shapes[field]) {
+    case "square":
+      return (
+        <rect x={x - size} y={y - size} width={2 * size} height={2 * size} fill={color} {...space} />
+      );
+    case "triangle": {
+      const half = size * 1.3;
+      return (
+        <path
+          d={`M${x} ${y - half * 1.1}L${x + half} ${y + half * 0.8}L${x - half} ${y + half * 0.8}Z`}
+          fill={color}
+          {...space}
+        />
+      );
+    }
+    case "ring":
+      return (
+        <>
+          <circle cx={x} cy={y} r={size + 1.5} fill={colors.surface} stroke="none" />
+          <circle cx={x} cy={y} r={size - 1} fill={colors.surface} stroke={color} strokeWidth={2} />
+        </>
+      );
+    case "dot":
+      return <circle cx={x} cy={y} r={size} fill={color} {...space} />;
+  }
+};

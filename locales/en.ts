@@ -142,6 +142,20 @@ export const en = {
   chart: {
     gapNote: "Dotted lines cross days without readings.",
   },
+  compare: {
+    view: "View",
+    stacked: "Stacked",
+    overlaid: "Overlaid",
+    types: "Measurement types",
+    noReadingsYet: "no readings yet",
+    noneChosen: "Choose at least one type to show.",
+    noneInPeriod: "The chosen types have no readings in this period.",
+    empty: "No readings yet",
+    emptyHint: "Add readings of two types or more to compare them here.",
+    ownScales:
+      "Each type has its own scale. Compare when the lines rise and fall, not how high they are or where they cross.",
+    sharedScale: "Systolic and diastolic share one.",
+  },
   graph: {
     title: "Monitoring",
     filters: {
