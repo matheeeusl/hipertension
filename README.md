@@ -44,7 +44,7 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22.22+ or 24.15+
 - A [Supabase](https://supabase.com) project
 
 ### Supabase Setup
@@ -147,17 +147,35 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Scripts
 
-| Command      | Description                     |
-| ------------ | ------------------------------- |
-| `pnpm dev`   | Start dev server with Turbopack |
-| `pnpm build` | Build static export to `./out`  |
-| `pnpm lint`  | Run ESLint                      |
+| Command           | Description                         |
+| ----------------- | ----------------------------------- |
+| `pnpm dev`        | Start dev server with Turbopack     |
+| `pnpm build`      | Build static export to `./out`      |
+| `pnpm lint`       | Run ESLint                          |
+| `pnpm test`       | Run all tests once                  |
+| `pnpm test:watch` | Rerun affected tests on each change |
+
+## Tests
+
+```bash
+pnpm test
+```
+
+Tests need no network access, Supabase project or environment variables. To run one file, use `pnpm test tests/history.test.tsx`.
+
+They open the app's screens with `renderApp` and use them as a person would. Supabase is replaced by an in-memory stand-in, `tests/support/fakeSupabase.ts`, which tests use to:
+
+- start signed in (`signedIn`) or add an account to sign in with (`addAccount`)
+- add readings (`addReadings`) and check what was saved (`readings`)
+- make loading, adding, editing or deleting fail (`fail`)
+
+Check what a person can see or what was saved, not component internals.
 
 ## Deployment
 
 The app is a fully static export (`output: "export"`) deployed to GitHub Pages via GitHub Actions.
 
-Every push to `main` triggers the workflow at `.github/workflows/deploy.yml`, which builds and publishes to:
+Every push to `main` triggers the workflow at `.github/workflows/deploy.yml`, which runs linting and tests, builds, and publishes to the address below. Nothing is published if any of these fails.
 
 ```
 https://matheeeusl.github.io/hipertension/
@@ -207,9 +225,12 @@ hooks/
   useWeight.ts          # Weight API CRUD hook
   useTemperature.ts     # Temperature API CRUD hook
   useLocalReadings.ts   # Session storage hook (guest mode)
+  usePagination.ts      # Splits a history into pages
 interfaces/             # TypeScript interfaces (BloodPressure, Weight, Temperature)
 locales/                # EN and PT-BR translation strings
 store/                  # Redux store (all API slices)
+tests/                  # Screen tests
+  support/              # Supabase stand-in, app renderer and test setup
 utils/
   supabaseClientBrowser.ts  # Browser Supabase client (anon key + RLS)
   bpCategory.ts             # BP category classification

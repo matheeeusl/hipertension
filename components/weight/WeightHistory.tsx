@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Weight } from "@/interfaces/Weight";
 import { useWeight } from "@/hooks/useWeight";
+import { usePagination } from "@/hooks/usePagination";
 import { toast } from "sonner";
 import { useLocale } from "@/contexts/LocaleContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -33,7 +34,6 @@ export const WeightHistory = ({ userId }: { userId: string }) => {
   const { data, error, isLoading, deleteReading } = useWeight(userId);
   const { t } = useLocale();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [period, setPeriod] = useState<FilterPeriod>("all");
@@ -65,8 +65,7 @@ export const WeightHistory = ({ userId }: { userId: string }) => {
     return result;
   }, [data, period, sortColumn, sortDirection]);
 
-  const totalPages = useMemo(() => Math.max(1, Math.ceil(processedData.length / PAGE_SIZE)), [processedData.length]);
-  const paginatedData = useMemo(() => processedData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [processedData, page]);
+  const { page, totalPages, pageItems, setPage } = usePagination(processedData, PAGE_SIZE);
 
   const handleExportCSV = () => {
     exportWeightToCSV(processedData, period, t);
@@ -144,7 +143,7 @@ export const WeightHistory = ({ userId }: { userId: string }) => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedData.map((reading: Weight) => (
+            {pageItems.map((reading: Weight) => (
               <WeightTableRow key={reading.id} reading={reading} onDelete={setPendingDeleteId} userId={userId} />
             ))}
           </TableBody>
