@@ -121,6 +121,31 @@ export const en = {
       notes: "Notes",
     },
   },
+  guestReadings: {
+    question: (count: number) =>
+      `Add ${count} ${count === 1 ? "reading" : "readings"} to your account?`,
+    explanation: (email: string) =>
+      `Recorded in this tab before signing in. The account is ${email}.`,
+    add: "Add",
+    notNow: "Not now",
+    moving: "Adding...",
+    moved: (count: number, email: string) =>
+      `${count} ${count === 1 ? "reading" : "readings"} added to ${email}`,
+    notAllMoved: "Some readings weren't added",
+    failed: (count: number) =>
+      count === 1
+        ? "1 reading couldn't be added. It's still in this tab."
+        : `${count} readings couldn't be added. They're still in this tab.`,
+    inOtherAccount: (count: number) =>
+      count === 1
+        ? "1 reading is already in another account, so it wasn't added here."
+        : `${count} readings are already in another account, so they weren't added here.`,
+    tryAgain: "Try again",
+    close: "Close",
+    reminder: (count: number) =>
+      count === 1 ? "1 reading is only in this tab." : `${count} readings are only in this tab.`,
+    addToAccount: "Add to account",
+  },
   weight: {
     title: "Record Weight",
     weightLabel: "Weight (kg)",

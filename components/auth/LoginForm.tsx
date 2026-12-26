@@ -13,16 +13,12 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/contexts/LocaleContext";
-import { useAddBloodPressureReadingMutation } from "@/api/bloodPressureApi";
-import { STORAGE_KEY } from "@/hooks/useLocalReadings";
-import { BloodPressure } from "@/interfaces/BloodPressure";
 
 export const LoginForm = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const { signIn, signUp } = useAuth();
   const { t } = useLocale();
   const router = useRouter();
-  const [addReading] = useAddBloodPressureReadingMutation();
 
   const AuthSchema = z.object({
     email: z.string().email(t.auth.emailInvalid),
@@ -52,17 +48,7 @@ export const LoginForm = () => {
         await signUp(email, password);
         toast.success(t.auth.accountCreated);
       } else {
-        const user = await signIn(email, password);
-        const stored = sessionStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          const localReadings: BloodPressure[] = JSON.parse(stored);
-          await Promise.all(
-            localReadings.map(({ systolic_pressure, diastolic_pressure, notes, tags }) =>
-              addReading({ reading: { systolic_pressure, diastolic_pressure, notes, tags: tags ?? undefined }, userId: user.id }).unwrap()
-            )
-          );
-          sessionStorage.removeItem(STORAGE_KEY);
-        }
+        await signIn(email, password);
         router.push("/measure");
       }
     } catch (error: unknown) {

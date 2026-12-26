@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { Measure } from "@/components/measure/Measure";
 import { LocalReadingsView } from "@/components/measure/LocalReadingsView";
 import { useAuth } from "@/hooks/useAuth";
-import { useLocalReadings } from "@/hooks/useLocalReadings";
+import { useGuestReadings } from "@/hooks/useGuestReadings";
 import { PageContainer } from "@/components/shared/PageContainer";
 
 export default function MeasurePage() {
   const { user, loading } = useAuth();
-  const { readings, addReading, deleteReading } = useLocalReadings();
+  const { readings, addReading, deleteReading } = useGuestReadings();
   const router = useRouter();
 
   useEffect(() => {
