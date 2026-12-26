@@ -1,5 +1,4 @@
 import { format } from "date-fns";
-import jsPDF from "jspdf";
 import { ExportChart } from "@/components/shared/ExportChart";
 import type { Reading } from "@/interfaces/Reading";
 import { translations, type Locale } from "@/locales";
@@ -28,14 +27,31 @@ export interface ReadingExport<T extends MeasurementType = MeasurementType> {
   type: T;
   /** The readings of the period, in the order to list them. */
   readings: Reading<T>[];
-  /** Names the period. It doesn't filter the readings. */
+  /** Names the period and sets the dates of the chart. It doesn't filter the readings. */
   period: Period;
   /** Only matters for temperature. */
   unit?: TemperatureUnit;
   locale: Locale;
 }
 
-/** Rejects if the file can't be made. Nothing is left on the page either way. */
+/** The code that writes PDFs is large, so it isn't part of the page. */
+const loadPDF = () => import("jspdf");
+
+/**
+ * Starts loading what a PDF needs, before anyone asks for one. A failure here
+ * doesn't matter: exporting tries again.
+ */
+export const prepareExport = () => {
+  loadPDF().catch(() => {});
+};
+
+/**
+ * Rejects if the file can't be made. Nothing is left on the page either way.
+ *
+ * Safari may ignore a download that starts too long after the tap that asked for
+ * it. So a CSV is made at once, without waiting for anything, and a PDF waits as
+ * little as possible: see `prepareExport`.
+ */
 export const exportReadings = async <T extends MeasurementType>(
   as: ExportFormat,
   request: ReadingExport<T>,
@@ -152,8 +168,8 @@ const toPDF = async <T extends MeasurementType>(
   title: string,
   t: Translations,
 ): Promise<Blob> => {
-  const { type, readings, unit, locale } = request;
-  const chart = await captureChart(<ExportChart {...{ type, readings, unit, locale }} />);
+  const { jsPDF } = await loadPDF();
+  const chart = await captureChart(<ExportChart {...request} />);
 
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   let y = PAGE.top;
@@ -162,7 +178,7 @@ const toPDF = async <T extends MeasurementType>(
   doc.text(title, PAGE.left, y);
   y += 7;
 
-  doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(120);
+  doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(80);
   doc.text(`${t.export.exportedOn}: ${format(new Date(), t.export.dateFormat)}`, PAGE.left, y);
   y += 5;
 
@@ -196,7 +212,7 @@ const toPDF = async <T extends MeasurementType>(
   };
 
   writeHeaders();
-  for (const reading of readings) {
+  for (const reading of request.readings) {
     const lines = cells.map(({ text, width }): string[] =>
       doc.splitTextToSize(printable(text(reading)), width - 2),
     );
@@ -213,7 +229,7 @@ const toPDF = async <T extends MeasurementType>(
   }
 
   const pages = doc.getNumberOfPages();
-  doc.setFontSize(8).setTextColor(150);
+  doc.setFontSize(8).setTextColor(80);
   for (let page = 1; page <= pages; page++) {
     doc.setPage(page);
     doc.text(`${t.history.page} ${page} ${t.history.of} ${pages}`, PAGE.right, PAGE.footer, {

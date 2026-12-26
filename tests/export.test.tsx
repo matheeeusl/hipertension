@@ -1,8 +1,8 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/locales";
 import type { TemperatureUnit } from "@/utils/measurementTypes";
-import { exportedFile } from "./support/exports";
+import { canvas, exportedFile, pdfText } from "./support/exports";
 import { fakeSupabase, type TableName } from "./support/fakeSupabase";
 import { renderApp } from "./support/renderApp";
 
@@ -17,8 +17,20 @@ vi.mock("@/components/shared/ExportChart", async (importOriginal) => {
   };
 });
 
+const pdfCode = vi.hoisted(() => ({ isMissing: false }));
+vi.mock("jspdf", async (importOriginal) => {
+  const { jsPDF } = await importOriginal<typeof import("jspdf")>();
+  return {
+    get jsPDF() {
+      if (pdfCode.isMissing) throw new Error("Loading chunk failed");
+      return jsPDF;
+    },
+  };
+});
+
 beforeEach(() => {
   chart.breaks = false;
+  pdfCode.isMissing = false;
 });
 
 const at = (day: number, hour: number, minute: number) =>
@@ -146,22 +158,191 @@ describe.each(cases)("$table export ($locale)", ({ locale, table, readings, file
     // Capturing always fails here, because jsdom has no canvas.
     chart.breaks = step === "drawn";
     const user = await openHistory(table, [...readings], { locale });
-    // Recharts keeps one hidden element for measuring text, shared by all its charts.
-    const page = () =>
-      [...document.body.children].filter(({ id }) => id !== "recharts_measurement_span");
+    const page = () => [...document.body.children];
     const before = page();
 
     await user.click(screen.getByRole("button", { name: menu[locale].button }));
-    const click = user.click(screen.getByRole("button", { name: menu[locale].pdf }));
-    // In tests, React also throws a drawing error out of the click that caused it.
-    if (chart.breaks) await expect(click).rejects.toThrow("The chart can't be drawn");
-    else await click;
+    await user.click(screen.getByRole("button", { name: menu[locale].pdf }));
 
     const message = locale === "en" ? "Failed to export PDF" : "Falha ao exportar PDF";
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(page()).toEqual(before);
     expect(document.querySelector("iframe")).toBeNull();
     expect(screen.getByRole("button", { name: menu[locale].button })).toBeEnabled();
+  });
+});
+
+const daysAgo = (days: number, hour = 8) => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour).toISOString();
+};
+
+/** The texts of a drawn chart, and its dotted lines. */
+const textsOf = (chart: SVGSVGElement) =>
+  [...chart.querySelectorAll("text")].map(({ textContent }) => textContent);
+const dottedOf = (chart: SVGSVGElement) =>
+  [...chart.querySelectorAll("path[stroke-dasharray]")]
+    .map((path) => path.getAttribute("d"))
+    .filter(Boolean);
+
+describe("exported PDF", () => {
+  it("draws gaps dotted and says why, and tells the lines apart without colour", async () => {
+    const charts = canvas();
+    const user = await openHistory("blood_pressure_readings", [
+      { systolic_pressure: 118, diastolic_pressure: 76, recorded_at: daysAgo(20) },
+      { systolic_pressure: 121, diastolic_pressure: 78, recorded_at: daysAgo(1) },
+      { systolic_pressure: 125, diastolic_pressure: 80, recorded_at: daysAgo(0, 0) },
+    ]);
+    await exportedFile(user, "Export", "Export as PDF");
+
+    expect(charts).toHaveLength(1);
+    // One gap in each of the two lines.
+    expect(dottedOf(charts[0])).toHaveLength(2);
+    expect(textsOf(charts[0])).toEqual(
+      expect.arrayContaining(["mmHg", "Systolic", "Diastolic", "Dotted lines cross days without readings."]),
+    );
+  });
+
+  it("has no dotted lines or note without gaps", async () => {
+    const charts = canvas();
+    const user = await openHistory(
+      "weight_readings",
+      [
+        { weight: 70, recorded_at: daysAgo(1) },
+        { weight: 71, recorded_at: daysAgo(0, 0) },
+      ],
+      { locale: "pt-BR" },
+    );
+    await exportedFile(user, "Exportar", "Exportar como PDF");
+
+    expect(dottedOf(charts[0])).toEqual([]);
+    expect(textsOf(charts[0])).toEqual(expect.arrayContaining(["kg", "Peso"]));
+    expect(textsOf(charts[0]).join()).not.toContain("pontilhadas");
+  });
+
+  it("uses the chosen temperature unit in the chart and the table", async () => {
+    const charts = canvas();
+    const user = await openHistory(
+      "temperature_readings",
+      [
+        { temperature: 37, recorded_at: daysAgo(1) },
+        { temperature: 38.05, recorded_at: daysAgo(0, 0) },
+      ],
+      { unit: "F" },
+    );
+    const { file } = await exportedFile(user, "Export", "Export as PDF");
+
+    expect(textsOf(charts[0])).toEqual(expect.arrayContaining(["°F", "99.0", "100.0"]));
+    expect(textsOf(charts[0])).not.toContain("37");
+    expect(await pdfText(file)).toEqual(expect.arrayContaining(["98.6", "100.5"]));
+  });
+
+  it("brings its own colours, whatever the theme", async () => {
+    const charts = canvas();
+    const user = await openHistory("weight_readings", [{ weight: 70, recorded_at: daysAgo(1) }]);
+    await exportedFile(user, "Export", "Export as PDF");
+    const colours = [...charts[0].querySelectorAll("*")].flatMap((element) =>
+      ["fill", "stroke", "class"].map((name) => element.getAttribute(name)),
+    );
+    expect(colours).toContain("#fff");
+    expect(colours.filter((colour) => colour && !/^(none|#|hsl\(\d)/.test(colour))).toEqual([]);
+  });
+});
+
+it("says so if the code for PDFs doesn't load, and works when tried again", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  canvas();
+  const user = await openHistory("weight_readings", weight);
+  pdfCode.isMissing = true;
+  await user.click(screen.getByRole("button", { name: "Export" }));
+  await user.click(screen.getByRole("button", { name: "Export as PDF" }));
+  expect(await screen.findByText("Failed to export PDF")).toBeInTheDocument();
+
+  pdfCode.isMissing = false;
+  const { name } = await exportedFile(user, "Export", "Export as PDF");
+  expect(name).toMatch(/\.pdf$/);
+});
+
+describe("the export menu", () => {
+  const exportButton = () => screen.getByRole("button", { name: "Export" });
+  const choice = (name: string) => screen.queryByRole("button", { name });
+
+  it("works with the keyboard and gives the focus back", async () => {
+    const user = await openHistory("weight_readings", weight);
+    exportButton().focus();
+    expect(exportButton()).toHaveAttribute("aria-expanded", "false");
+
+    await user.keyboard("{Enter}");
+    expect(exportButton()).toHaveAttribute("aria-expanded", "true");
+    await user.tab();
+    expect(choice("Export as CSV")).toHaveFocus();
+    await user.tab();
+    expect(choice("Export as PDF")).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    expect(choice("Export as PDF")).not.toBeInTheDocument();
+    expect(exportButton()).toHaveFocus();
+  });
+
+  it("closes when the focus moves on", async () => {
+    const user = await openHistory("weight_readings", weight);
+    await user.click(exportButton());
+    await user.tab({ shift: true });
+    expect(choice("Export as CSV")).not.toBeInTheDocument();
+    expect(exportButton()).not.toHaveFocus();
+  });
+
+  it("keeps the focus and says that it is busy while exporting, and exports once", async () => {
+    const charts = canvas();
+    const user = await openHistory("weight_readings", weight);
+    await user.click(exportButton());
+    fireEvent.click(choice("Export as PDF")!);
+
+    const busy = screen.getByRole("button", { name: "Exporting..." });
+    expect(busy).toHaveFocus();
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("Exporting...", { selector: "[role=status]" })).toBeInTheDocument();
+    fireEvent.click(busy);
+    expect(choice("Export as PDF")).not.toBeInTheDocument();
+
+    await waitFor(() => expect(exportButton()).toHaveFocus());
+    expect(charts).toHaveLength(1);
+  });
+
+  it("isn't available for a period without readings", async () => {
+    const user = await openHistory("weight_readings", [{ weight: 70, recorded_at: daysAgo(40) }]);
+    expect(exportButton()).toBeEnabled();
+    await user.click(screen.getByRole("radio", { name: "30 days" }));
+    expect(exportButton()).toBeDisabled();
+  });
+
+  it("makes a CSV within the tap, because Safari may block a later download", async () => {
+    const user = await openHistory("weight_readings", weight);
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    Object.assign(URL, { createObjectURL: () => "blob:1", revokeObjectURL: () => {} });
+    await user.click(exportButton());
+    fireEvent.click(choice("Export as CSV")!);
+    expect(saved).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the readings in an export", () => {
+  it.each(["CSV", "PDF"])("are all those of the period in %s, not only the ones revealed", async (as) => {
+    canvas();
+    const user = await openHistory(
+      "weight_readings",
+      Array.from({ length: 40 }, (_, day) => ({ weight: 60 + day, recorded_at: daysAgo(day, 0) })),
+    );
+    await user.click(screen.getByRole("radio", { name: "30 days" }));
+    expect(screen.getByRole("button", { name: "Show more" })).toBeInTheDocument();
+
+    const { file, text } = await exportedFile(user, "Export", `Export as ${as}`);
+
+    const shown =
+      as === "PDF"
+        ? (await pdfText(file)).filter((cell) => /^\d\d\.00$/.test(cell))
+        : text.split("\n").slice(1).map((row) => row.split(",")[2]);
+    expect(shown).toEqual(Array.from({ length: 30 }, (_, day) => `${60 + day}.00`));
   });
 });
 
@@ -178,7 +359,6 @@ describe("exported CSV", () => {
   });
 
   it("holds only the chosen period, in the order shown", async () => {
-    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
     const user = await openHistory(
       "weight_readings",
       [

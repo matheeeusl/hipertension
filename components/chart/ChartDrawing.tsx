@@ -139,6 +139,17 @@ interface MarkProps {
   size?: number;
 }
 
+export const SAMPLE_WIDTH = 22;
+export const SAMPLE_HEIGHT = 12;
+
+/** A piece of a line with its mark, for a legend. */
+export const LineSample = ({ field, colors }: { field: ValueField; colors: ChartColors }) => (
+  <>
+    <line x1={1} x2={SAMPLE_WIDTH - 1} y1={6} y2={6} stroke={colors.lines[field]} strokeWidth={2} />
+    <Mark x={SAMPLE_WIDTH / 2} y={6} field={field} colors={colors} />
+  </>
+);
+
 /** A reading on a line, with a little space around it. */
 export const Mark = ({ x, y, field, colors, size = 3.5 }: MarkProps) => {
   const color = colors.lines[field];

@@ -10,7 +10,7 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 - **Auth**: Supabase Auth (email/password)
 - **State Management**: Redux Toolkit + RTK Query
 - **UI**: Tailwind CSS + shadcn/ui + Radix UI
-- **Charts**: Recharts
+- **Charts**: Plain SVG (Recharts only for the old guest chart)
 - **Forms**: React Hook Form + Zod
 - **Notifications**: Sonner
 
@@ -259,7 +259,7 @@ utils/
   newId.ts                  # Ids for new readings, made before saving so that a retry is recognised
   formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
   readingHistory.ts         # Periods, days, gaps and the 30-day average, by calendar day
-  readingExport.tsx         # CSV and PDF exports of any measurement type
+  readingExport.tsx         # CSV and PDF exports of any measurement type (jsPDF loads when the export menu opens)
   captureChart.ts           # Turns a chart into a picture for the PDF
 ```
 
