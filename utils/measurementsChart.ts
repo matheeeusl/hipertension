@@ -2,12 +2,6 @@ import { Temperature, TemperatureChartData } from "@/interfaces/Temperature";
 import { Weight, WeightChartData } from "@/interfaces/Weight";
 import { formatChartDate } from "./formatDate";
 
-export const celsiusToFahrenheit = (c: number): number =>
-  Math.round((c * 9 / 5 + 32) * 10) / 10;
-
-export const fahrenheitToCelsius = (f: number): number =>
-  Math.round(((f - 32) * 5 / 9) * 100) / 100;
-
 const transformReadings = <T extends { recorded_at: string }, R>(
   data: T[],
   extract: (item: T) => R,

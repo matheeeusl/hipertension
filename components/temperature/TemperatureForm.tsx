@@ -12,9 +12,8 @@ import { useTemperature } from "@/hooks/useTemperature";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/contexts/LocaleContext";
-import { fahrenheitToCelsius } from "@/utils/measurementsChart";
-
-type TempUnit = "C" | "F";
+import { NOTES_MAX_LENGTH, toStoredValue, type TemperatureUnit } from "@/utils/measurementTypes";
+import { notesSchema, valueSchema } from "@/utils/readingSchema";
 
 type TemperatureFormData = {
   temperature: string;
@@ -30,7 +29,7 @@ const toLocalDatetimeValue = (date: Date) => {
 export const TemperatureForm = ({ userId }: { userId: string }) => {
   const { t, locale } = useLocale();
   const { addReading, isAdding } = useTemperature(userId);
-  const [unit, setUnit] = useState<TempUnit>(locale === "en" ? "F" : "C");
+  const [unit, setUnit] = useState<TemperatureUnit>(locale === "en" ? "F" : "C");
 
   useEffect(() => {
     setUnit(locale === "en" ? "F" : "C");
@@ -39,15 +38,9 @@ export const TemperatureForm = ({ userId }: { userId: string }) => {
   const TemperatureSchema = useMemo(
     () =>
       z.object({
-        temperature: z
-          .string()
-          .regex(/^\d+(\.\d{1,2})?$/, t.temperature.validation.tempNumbers)
-          .refine((val) => {
-            const n = parseFloat(val);
-            return unit === "C" ? n >= 34 && n <= 42 : n >= 93.2 && n <= 107.6;
-          }, t.temperature.validation.tempRange),
+        temperature: valueSchema(t, "temperature", { unit }),
         recordedAt: z.string().optional(),
-        notes: z.string().max(240, t.temperature.validation.notesMax).optional(),
+        notes: notesSchema(t),
       }),
     [t, unit]
   );
@@ -73,12 +66,11 @@ export const TemperatureForm = ({ userId }: { userId: string }) => {
 
   const onSubmit: SubmitHandler<TemperatureFormData> = async (data) => {
     try {
-      const raw = parseFloat(data.temperature);
-      const celsius = unit === "F" ? fahrenheitToCelsius(raw) : raw;
+      const temperature = toStoredValue("temperature", data.temperature, unit);
       const recorded_at = data.recordedAt
         ? new Date(data.recordedAt).toISOString()
         : new Date().toISOString();
-      await addReading({ temperature: celsius, notes: data.notes, recorded_at });
+      await addReading({ temperature, notes: data.notes, recorded_at });
       toast.success(t.temperature.successMessage);
       reset();
     } catch (error: unknown) {
@@ -100,9 +92,9 @@ export const TemperatureForm = ({ userId }: { userId: string }) => {
                 <div className="flex gap-2 items-start">
                   <div>
                     <Input
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
                       id="temperature"
-                      step="0.1"
                       placeholder={unit === "C" ? "37.0" : "98.6"}
                       className={cn("w-28", errors.temperature && "border-red-500")}
                       {...register("temperature")}
@@ -153,7 +145,7 @@ export const TemperatureForm = ({ userId }: { userId: string }) => {
               <Input
                 type="text"
                 id="notes"
-                maxLength={240}
+                maxLength={NOTES_MAX_LENGTH}
                 placeholder={t.temperature.notesPlaceholder}
                 className={cn(errors.notes && "border-red-500")}
                 {...register("notes")}

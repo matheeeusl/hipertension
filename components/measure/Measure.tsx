@@ -18,6 +18,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/contexts/LocaleContext";
 import { BloodPressureInput } from "@/interfaces/BloodPressure";
+import { NOTES_MAX_LENGTH, toStoredValue } from "@/utils/measurementTypes";
+import { notesSchema, valueSchema } from "@/utils/readingSchema";
 
 type MeasureFormData = {
   systolic_pressure: string;
@@ -37,25 +39,9 @@ export const Measure = ({ userId, onSave }: MeasureProps) => {
   const MeasureSchema = useMemo(
     () =>
       z.object({
-        systolic_pressure: z
-          .string()
-          .regex(/^\d+$/, t.measure.validation.systolicNumbers)
-          .min(2, t.measure.validation.systolicMin)
-          .max(3, t.measure.validation.systolicMax)
-          .refine(
-            (val) => { const n = parseInt(val, 10); return n >= 70 && n <= 300; },
-            t.measure.validation.systolicRange
-          ),
-        diastolic_pressure: z
-          .string()
-          .regex(/^\d+$/, t.measure.validation.diastolicNumbers)
-          .min(2, t.measure.validation.diastolicMin)
-          .max(3, t.measure.validation.diastolicMax)
-          .refine(
-            (val) => { const n = parseInt(val, 10); return n >= 40 && n <= 200; },
-            t.measure.validation.diastolicRange
-          ),
-        notes: z.string().max(240, t.measure.validation.notesMax).optional(),
+        systolic_pressure: valueSchema(t, "systolic_pressure"),
+        diastolic_pressure: valueSchema(t, "diastolic_pressure"),
+        notes: notesSchema(t),
       }),
     [t]
   );
@@ -82,8 +68,8 @@ export const Measure = ({ userId, onSave }: MeasureProps) => {
 
   const onSubmit: SubmitHandler<MeasureFormData> = async (data) => {
     const reading: BloodPressureInput = {
-      systolic_pressure: parseInt(data.systolic_pressure, 10),
-      diastolic_pressure: parseInt(data.diastolic_pressure, 10),
+      systolic_pressure: toStoredValue("systolic_pressure", data.systolic_pressure),
+      diastolic_pressure: toStoredValue("diastolic_pressure", data.diastolic_pressure),
       notes: data.notes,
     };
 
@@ -114,7 +100,8 @@ export const Measure = ({ userId, onSave }: MeasureProps) => {
               <div className="max-w-44 mb-4">
                 <Label htmlFor="systolic_pressure">{t.measure.systolicLabel}</Label>
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   id="systolic_pressure"
                   placeholder="120"
                   className={cn("w-full", errors.systolic_pressure && "border-red-500")}
@@ -129,7 +116,8 @@ export const Measure = ({ userId, onSave }: MeasureProps) => {
               <div className="max-w-44 mb-4">
                 <Label htmlFor="diastolic_pressure">{t.measure.diastolicLabel}</Label>
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   id="diastolic_pressure"
                   placeholder="80"
                   className={cn("w-full", errors.diastolic_pressure && "border-red-500")}
@@ -147,7 +135,7 @@ export const Measure = ({ userId, onSave }: MeasureProps) => {
               <Input
                 type="text"
                 id="notes"
-                maxLength={240}
+                maxLength={NOTES_MAX_LENGTH}
                 placeholder={t.measure.notesPlaceholder}
                 className={cn(errors.notes && "border-red-500")}
                 {...register("notes")}

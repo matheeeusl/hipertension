@@ -92,7 +92,7 @@ describe("weight readings", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Failed to save weight")).toBeInTheDocument();
-    expect(screen.getByLabelText("Weight (kg)")).toHaveValue(70.5);
+    expect(screen.getByLabelText("Weight (kg)")).toHaveValue("70.5");
     expect(fakeSupabase.readings("weight_readings")).toEqual([]);
   });
 

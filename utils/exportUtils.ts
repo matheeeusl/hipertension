@@ -6,7 +6,7 @@ import { Weight } from "@/interfaces/Weight";
 import { Temperature } from "@/interfaces/Temperature";
 import { getBPCategory } from "@/utils/bpCategory";
 import { getTemperatureCategory } from "@/utils/temperatureCategory";
-import { celsiusToFahrenheit } from "@/utils/measurementsChart";
+import { celsiusToFahrenheit } from "@/utils/measurementTypes";
 import { FilterPeriod } from "@/utils/periodFilter";
 import { Translations } from "@/locales/en";
 

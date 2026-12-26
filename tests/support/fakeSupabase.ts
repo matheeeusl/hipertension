@@ -45,6 +45,32 @@ const setSession = (event: string, next: Session) => {
   listeners.forEach((listener) => listener(event, next));
 };
 
+/** The number columns in supabase/migrations: digits in total and after the decimal point. */
+const numberColumns: Record<string, { digits: number; decimals: number }> = {
+  systolic_pressure: { digits: 10, decimals: 0 },
+  diastolic_pressure: { digits: 10, decimals: 0 },
+  weight: { digits: 5, decimals: 2 },
+  temperature: { digits: 4, decimals: 2 },
+};
+
+/** What the database would keep of these values. Throws when it would refuse them. */
+const asStored = (values: Record<string, unknown>): Record<string, unknown> => {
+  // Sent as JSON, which leaves out undefined values.
+  const sent: Record<string, unknown> = JSON.parse(JSON.stringify(values));
+  for (const [column, { digits, decimals }] of Object.entries(numberColumns)) {
+    if (!(column in sent)) continue;
+    const value = sent[column];
+    if (typeof value !== "number") throw new Error(`null value in column "${column}"`);
+    if (decimals === 0 && !Number.isInteger(value)) {
+      throw new Error(`invalid input syntax for type integer: "${value}"`);
+    }
+    const rounded = Number(`${Math.round(Number(`${value}e${decimals}`))}e-${decimals}`);
+    if (Math.abs(rounded) >= 10 ** (digits - decimals)) throw new Error("numeric field overflow");
+    sent[column] = rounded;
+  }
+  return sent;
+};
+
 const createRow = (values: Record<string, unknown>): Row => {
   const now = new Date().toISOString();
   return {
@@ -54,7 +80,7 @@ const createRow = (values: Record<string, unknown>): Row => {
     recorded_at: now,
     created_at: now,
     updated_at: now,
-    ...values,
+    ...asStored(values),
   };
 };
 
@@ -125,7 +151,12 @@ class Query implements PromiseLike<Result> {
       return { data: null, error: { message: "new row violates row-level security policy" } };
     }
 
-    const rows = this.apply(userId);
+    let rows: Row[];
+    try {
+      rows = this.apply(userId);
+    } catch (error) {
+      return { data: null, error: { message: (error as Error).message } };
+    }
     if (!this.returnsRows) return { data: null, error: null };
     if (!this.expectsOne) return { data: structuredClone(rows), error: null };
     if (rows.length !== 1) {
@@ -148,7 +179,8 @@ class Query implements PromiseLike<Result> {
     );
 
     if (this.operation === "update") {
-      matches.forEach((row) => Object.assign(row, this.values[0]));
+      const changes = asStored(this.values[0]);
+      matches.forEach((row) => Object.assign(row, changes));
     }
     if (this.operation === "delete") {
       tables[this.table] = tables[this.table].filter((row) => !matches.includes(row));

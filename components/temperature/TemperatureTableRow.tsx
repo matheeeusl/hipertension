@@ -20,12 +20,17 @@ import {
 import { useLocale } from "@/contexts/LocaleContext";
 import { formatDate } from "@/utils/formatDate";
 import { getTemperatureCategory } from "@/utils/temperatureCategory";
-import { celsiusToFahrenheit, fahrenheitToCelsius } from "@/utils/measurementsChart";
+import {
+  NOTES_MAX_LENGTH,
+  changedValue,
+  toFieldText,
+  unitLabel,
+  type TemperatureUnit,
+} from "@/utils/measurementTypes";
+import { notesSchema, valueSchema } from "@/utils/readingSchema";
 import { useTemperature } from "@/hooks/useTemperature";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-
-type TempUnit = "C" | "F";
 
 type EditFormData = {
   temperature: string;
@@ -34,7 +39,7 @@ type EditFormData = {
 
 interface Props {
   reading: Temperature;
-  unit: TempUnit;
+  unit: TemperatureUnit;
   categories: Parameters<typeof getTemperatureCategory>[1];
   onDelete: (id: string) => void;
   userId?: string;
@@ -47,26 +52,15 @@ export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userI
   const { updateReading, isUpdating } = useTemperature(userId ?? "");
 
   const category = getTemperatureCategory(reading.temperature, categories);
-  const formatTemp = (celsius: number) =>
-    unit === "F" ? `${celsiusToFahrenheit(celsius).toFixed(1)} °F` : `${celsius.toFixed(1)} °C`;
+  const displayTemperature = `${toFieldText("temperature", reading.temperature, unit)} ${unitLabel("temperature", unit)}`;
 
   const EditSchema = useMemo(
     () =>
       z.object({
-        temperature: z
-          .string()
-          .regex(/^\d+([.,]\d+)?$/, t.temperature.validation.tempNumbers)
-          .refine(
-            (val) => {
-              const n = parseFloat(val.replace(",", "."));
-              const celsius = unit === "F" ? fahrenheitToCelsius(n) : n;
-              return celsius >= 34 && celsius <= 42.5;
-            },
-            t.temperature.validation.tempRange,
-          ),
-        notes: z.string().max(240, t.temperature.validation.notesMax).optional(),
+        temperature: valueSchema(t, "temperature", { unit, stored: reading.temperature }),
+        notes: notesSchema(t),
       }),
-    [t, unit],
+    [t, unit, reading.temperature],
   );
 
   const resolver: Resolver<EditFormData> = useCallback(
@@ -82,18 +76,19 @@ export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userI
   };
 
   const startEditing = () => {
-    const displayValue = unit === "F"
-      ? celsiusToFahrenheit(reading.temperature).toFixed(1)
-      : reading.temperature.toFixed(1);
-    reset({ temperature: displayValue, notes: reading.notes ?? "" });
+    reset({
+      temperature: toFieldText("temperature", reading.temperature, unit),
+      notes: reading.notes ?? "",
+    });
     setIsEditing(true);
   };
 
   const onSubmit: SubmitHandler<EditFormData> = async (data) => {
     try {
-      const parsed = parseFloat(data.temperature.replace(",", "."));
-      const celsius = unit === "F" ? fahrenheitToCelsius(parsed) : parsed;
-      await updateReading(reading.id, { temperature: celsius, notes: data.notes });
+      await updateReading(reading.id, {
+        ...changedValue("temperature", data.temperature, reading.temperature, unit),
+        notes: data.notes,
+      });
       toast.success(t.temperature.editSuccess);
       setIsEditing(false);
     } catch {
@@ -104,7 +99,7 @@ export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userI
   return (
     <>
       <TableRow className="cursor-pointer" onClick={() => setOpen(true)}>
-        <TableCell className="font-medium">{formatTemp(reading.temperature)}</TableCell>
+        <TableCell className="font-medium">{displayTemperature}</TableCell>
         <TableCell className={`text-sm ${category.color}`}>{category.text}</TableCell>
         <TableCell className="text-sm">
           {formatDate(reading.recorded_at, "MMM dd, yyyy HH:mm", locale)}
@@ -140,7 +135,7 @@ export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userI
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-2">
                 <div>
                   <Label htmlFor="edit-temperature">
-                    {t.temperature.temperatureLabel} ({unit === "F" ? t.temperature.unitFahrenheit : t.temperature.unitCelsius})
+                    {t.temperature.temperatureLabel} ({unitLabel("temperature", unit)})
                   </Label>
                   <Input
                     id="edit-temperature"
@@ -159,7 +154,7 @@ export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userI
                   <Input
                     id="edit-notes"
                     type="text"
-                    maxLength={240}
+                    maxLength={NOTES_MAX_LENGTH}
                     placeholder={t.temperature.notesPlaceholder}
                     className={cn(errors.notes && "border-red-500")}
                     {...register("notes")}
@@ -183,7 +178,7 @@ export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userI
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center justify-between pr-6">
-                  <span>{formatTemp(reading.temperature)}</span>
+                  <span>{displayTemperature}</span>
                   {userId && (
                     <Button variant="outline" size="sm" onClick={startEditing} className="gap-1.5">
                       <Pencil className="h-3.5 w-3.5" />

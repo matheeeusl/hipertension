@@ -28,17 +28,20 @@ export const ptBR: Translations = {
     savingButton: "Salvando...",
     successMessage: "Medição de pressão arterial salva com sucesso!",
     errorMessage: "Falha ao salvar medição",
-    validation: {
-      systolicNumbers: "A pressão sistólica deve conter apenas números",
-      systolicMin: "A pressão sistólica deve ter pelo menos 2 dígitos",
-      systolicMax: "A pressão sistólica deve ter no máximo 3 dígitos",
-      systolicRange: "A pressão sistólica deve estar entre 70 e 300",
-      diastolicNumbers: "A pressão diastólica deve conter apenas números",
-      diastolicMin: "A pressão diastólica deve ter pelo menos 2 dígitos",
-      diastolicMax: "A pressão diastólica deve ter no máximo 3 dígitos",
-      diastolicRange: "A pressão diastólica deve estar entre 40 e 200",
-      notesMax: "As observações devem ter no máximo 240 caracteres",
+  },
+  validation: {
+    names: {
+      systolic_pressure: "A pressão sistólica",
+      diastolic_pressure: "A pressão diastólica",
+      weight: "O peso",
+      temperature: "A temperatura",
     },
+    number: (name, decimals) =>
+      decimals === 0
+        ? `${name} deve ser um número inteiro`
+        : `${name} deve ser um número com até ${decimals} ${decimals === 1 ? "casa decimal" : "casas decimais"}`,
+    range: (name, min, max, unit) => `${name} deve estar entre ${min} e ${max} ${unit}`,
+    notesMax: (max) => `As observações devem ter no máximo ${max} caracteres`,
   },
   graph: {
     title: "Monitoramento",
@@ -153,12 +156,6 @@ export const ptBR: Translations = {
     loading: "Carregando medições...",
     loadError: "Erro ao carregar medições",
     graphTitle: "Peso",
-    validation: {
-      weightNumbers: "O peso deve ser um número válido (ex.: 70 ou 70.5)",
-      weightMin: "O peso deve ter pelo menos 1 dígito",
-      weightRange: "O peso deve estar entre 20 e 300 kg",
-      notesMax: "As observações devem ter no máximo 240 caracteres",
-    },
   },
   temperature: {
     title: "Aferir Temperatura",
@@ -204,11 +201,6 @@ export const ptBR: Translations = {
       fever: "Febre",
       highFever: "Febre Alta",
       hyperthermia: "Hipertermia",
-    },
-    validation: {
-      tempNumbers: "A temperatura deve ser um número válido (ex.: 37 ou 37.5)",
-      tempRange: "Temperatura fora do intervalo válido",
-      notesMax: "As observações devem ter no máximo 240 caracteres",
     },
   },
   nav: {

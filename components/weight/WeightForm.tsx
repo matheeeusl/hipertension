@@ -12,6 +12,8 @@ import { useWeight } from "@/hooks/useWeight";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/contexts/LocaleContext";
+import { NOTES_MAX_LENGTH, toStoredValue } from "@/utils/measurementTypes";
+import { notesSchema, valueSchema } from "@/utils/readingSchema";
 
 type WeightFormData = {
   weight: string;
@@ -31,16 +33,9 @@ export const WeightForm = ({ userId }: { userId: string }) => {
   const WeightSchema = useMemo(
     () =>
       z.object({
-        weight: z
-          .string()
-          .regex(/^\d+(\.\d{1,2})?$/, t.weight.validation.weightNumbers)
-          .refine((val) => val.replace(".", "").length >= 1, t.weight.validation.weightMin)
-          .refine((val) => {
-            const n = parseFloat(val);
-            return n >= 20 && n <= 300;
-          }, t.weight.validation.weightRange),
+        weight: valueSchema(t, "weight"),
         recordedAt: z.string().optional(),
-        notes: z.string().max(240, t.weight.validation.notesMax).optional(),
+        notes: notesSchema(t),
       }),
     [t]
   );
@@ -69,7 +64,7 @@ export const WeightForm = ({ userId }: { userId: string }) => {
       const recorded_at = data.recordedAt
         ? new Date(data.recordedAt).toISOString()
         : new Date().toISOString();
-      await addReading({ weight: parseFloat(data.weight), notes: data.notes, recorded_at });
+      await addReading({ weight: toStoredValue("weight", data.weight), notes: data.notes, recorded_at });
       toast.success(t.weight.successMessage);
       reset();
     } catch (error: unknown) {
@@ -89,9 +84,9 @@ export const WeightForm = ({ userId }: { userId: string }) => {
               <div className="w-32">
                 <Label htmlFor="weight">{t.weight.weightLabel}</Label>
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   id="weight"
-                  step="0.01"
                   placeholder="70.5"
                   className={cn("w-full", errors.weight && "border-red-500")}
                   {...register("weight")}
@@ -116,7 +111,7 @@ export const WeightForm = ({ userId }: { userId: string }) => {
               <Input
                 type="text"
                 id="notes"
-                maxLength={240}
+                maxLength={NOTES_MAX_LENGTH}
                 placeholder={t.weight.notesPlaceholder}
                 className={cn(errors.notes && "border-red-500")}
                 {...register("notes")}

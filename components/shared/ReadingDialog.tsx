@@ -20,6 +20,8 @@ import { useLocale } from "@/contexts/LocaleContext";
 import { useBloodPressure } from "@/hooks/useBloodPressure";
 import { getBPCategory } from "@/utils/bpCategory";
 import { formatDate } from "@/utils/formatDate";
+import { NOTES_MAX_LENGTH, changedValue, toFieldText } from "@/utils/measurementTypes";
+import { notesSchema, valueSchema } from "@/utils/readingSchema";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -47,27 +49,11 @@ export const ReadingDialog = ({ reading, categories, open, onOpenChange, userId 
   const EditSchema = useMemo(
     () =>
       z.object({
-        systolic_pressure: z
-          .string()
-          .regex(/^\d+$/, t.measure.validation.systolicNumbers)
-          .min(2, t.measure.validation.systolicMin)
-          .max(3, t.measure.validation.systolicMax)
-          .refine(
-            (val) => { const n = parseInt(val, 10); return n >= 70 && n <= 300; },
-            t.measure.validation.systolicRange,
-          ),
-        diastolic_pressure: z
-          .string()
-          .regex(/^\d+$/, t.measure.validation.diastolicNumbers)
-          .min(2, t.measure.validation.diastolicMin)
-          .max(3, t.measure.validation.diastolicMax)
-          .refine(
-            (val) => { const n = parseInt(val, 10); return n >= 40 && n <= 200; },
-            t.measure.validation.diastolicRange,
-          ),
-        notes: z.string().max(240, t.measure.validation.notesMax).optional(),
+        systolic_pressure: valueSchema(t, "systolic_pressure", { stored: reading.systolic_pressure }),
+        diastolic_pressure: valueSchema(t, "diastolic_pressure", { stored: reading.diastolic_pressure }),
+        notes: notesSchema(t),
       }),
-    [t],
+    [t, reading.systolic_pressure, reading.diastolic_pressure],
   );
 
   const resolver: Resolver<EditFormData> = useCallback(
@@ -84,8 +70,8 @@ export const ReadingDialog = ({ reading, categories, open, onOpenChange, userId 
 
   const startEditing = () => {
     reset({
-      systolic_pressure: String(reading.systolic_pressure),
-      diastolic_pressure: String(reading.diastolic_pressure),
+      systolic_pressure: toFieldText("systolic_pressure", reading.systolic_pressure),
+      diastolic_pressure: toFieldText("diastolic_pressure", reading.diastolic_pressure),
       notes: reading.notes ?? "",
     });
     setIsEditing(true);
@@ -94,8 +80,8 @@ export const ReadingDialog = ({ reading, categories, open, onOpenChange, userId 
   const onSubmit: SubmitHandler<EditFormData> = async (data) => {
     try {
       await updateReading(reading.id, {
-        systolic_pressure: parseInt(data.systolic_pressure, 10),
-        diastolic_pressure: parseInt(data.diastolic_pressure, 10),
+        ...changedValue("systolic_pressure", data.systolic_pressure, reading.systolic_pressure),
+        ...changedValue("diastolic_pressure", data.diastolic_pressure, reading.diastolic_pressure),
         notes: data.notes,
       });
       toast.success(t.history.editSuccess);
@@ -125,7 +111,8 @@ export const ReadingDialog = ({ reading, categories, open, onOpenChange, userId 
                   <Label htmlFor="edit-systolic">{t.measure.systolicLabel}</Label>
                   <Input
                     id="edit-systolic"
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     className={cn(errors.systolic_pressure && "border-red-500")}
                     {...register("systolic_pressure")}
                   />
@@ -137,7 +124,8 @@ export const ReadingDialog = ({ reading, categories, open, onOpenChange, userId 
                   <Label htmlFor="edit-diastolic">{t.measure.diastolicLabel}</Label>
                   <Input
                     id="edit-diastolic"
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     className={cn(errors.diastolic_pressure && "border-red-500")}
                     {...register("diastolic_pressure")}
                   />
@@ -152,7 +140,7 @@ export const ReadingDialog = ({ reading, categories, open, onOpenChange, userId 
                 <Input
                   id="edit-notes"
                   type="text"
-                  maxLength={240}
+                  maxLength={NOTES_MAX_LENGTH}
                   placeholder={t.measure.notesPlaceholder}
                   className={cn(errors.notes && "border-red-500")}
                   {...register("notes")}
