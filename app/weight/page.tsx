@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { TypePage } from "@/components/shared/TypePage";
 
 export default function WeightPage() {
-  redirect("/dashboard");
+  return <TypePage type="weight" />;
 }

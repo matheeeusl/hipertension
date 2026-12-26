@@ -7,15 +7,3 @@ export interface Weight {
   created_at: string;
   updated_at: string;
 }
-
-export interface WeightInput {
-  weight: number;
-  notes?: string;
-  recorded_at?: string;
-}
-
-export interface WeightChartData {
-  date: string;
-  datetime: string;
-  weight: number;
-}

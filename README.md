@@ -1,6 +1,6 @@
 # Health Tracker
 
-A full-stack web application for tracking and visualizing blood pressure, weight, and body temperature readings over time.
+A website for recording blood pressure, weight and temperature readings, and following them over time. It works on phones and computers.
 
 ## Tech Stack
 
@@ -10,35 +10,43 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 - **Auth**: Supabase Auth (email/password)
 - **State Management**: Redux Toolkit + RTK Query
 - **UI**: Tailwind CSS + shadcn/ui + Radix UI
-- **Charts**: Recharts
-- **Forms**: React Hook Form + Zod
+- **Charts**: Plain SVG
+- **Sign-in form**: React Hook Form + Zod
 - **Notifications**: Sonner
 
-## Features
+## Screens
 
-- Email/password authentication with sign up and sign in
-- Record systolic/diastolic readings with optional notes (max 240 characters)
-- Record weight readings (kg) with optional notes — authenticated users only
-- Record body temperature readings (°C / °F) with optional notes — authenticated users only
-- Interactive combined chart (BP + weight + temperature) with period filters (3 days, 1 week, 1 month, 3 months, all)
-- Multi-axis chart with per-series show/hide toggles
-- History tables with column sorting and period filter — capped at 5 rows per page
-- Click any table row to open a detail modal; BP readings support inline editing from the modal
-- Full CRUD for blood pressure, weight, and temperature readings
-- BP category classification based on 2017 ACC/AHA guidelines
-- Temperature category classification (hypothermia → hyperthermia)
-- Toast notifications for all operations
-- Guest mode: BP readings stored in session storage, no database required
-- Dark mode and language (EN / PT-BR) switchers with locale-aware date formatting
-- Dynamic page titles per route
+- **Overview** (`/`): the latest blood pressure, weight and temperature as large numbers, each with its age, its category and a 30-day trend. Tap one to open its page.
+- **Blood pressure, Weight and Temperature**: one page each.
+  - The latest reading, how it compares with the 30-day average and, except for weight, where it falls on a scale of categories.
+  - A chart and a history by day of the last 7, 30 or 90 days, or of all readings. Point at the chart, touch it or use the arrow keys for exact values.
+  - Skipped days show as dotted lines in the chart and as a note in the history: from 2 days for blood pressure and from 7 for the others.
+  - Export the chosen period as CSV, or as PDF with its chart.
+- **Compare**: the chosen types on the same dates, in stacked charts or overlaid in one.
+- **Settings**: language (English or Brazilian Portuguese), theme (device, light or dark), temperature unit (°C or °F) and signing out. The first three are remembered on the device. A first visit uses the browser's language, the device's theme and °C.
+- **Sign in** (`/` for someone who isn't signed in): sign in or create an account with an email and password, or continue without one.
 
-## Routes
+**Add a reading**, at the bottom of every screen except the sign-in form, opens a panel for any type, with the time and optional notes. Tap a reading in a history to edit or delete it in the same panel. If saving fails or gets no answer, the panel keeps what was typed, and saving again never adds a reading twice.
 
-| Route        | Access        | Description                                                                  |
-| ------------ | ------------- | ---------------------------------------------------------------------------- |
-| `/`          | Public        | Login / sign up                                                              |
-| `/measure`   | Public        | Record BP readings — guests use session storage, logged-in users see chart   |
-| `/dashboard` | Authenticated | Tabbed hub: record BP / weight / temperature, combined chart, history tables |
+**Without an account**, a person can use the blood pressure page and Settings. Readings are kept only in that browser tab and are lost when it closes, which the page says. After signing in, the app asks before adding them to the account. Any that fail can be tried again without duplicates.
+
+The published pages contain the frame and placeholders, so something shows at once. A bad connection shows a message and "Try again".
+
+## Addresses
+
+| Address        | Who           | What it shows                                                 |
+| -------------- | ------------- | ------------------------------------------------------------- |
+| `/`            | Everyone      | Overview, or the sign-in form for someone who isn't signed in |
+| `/pressure`    | Everyone      | Blood pressure. A guest's readings stay in the browser tab    |
+| `/weight`      | Signed in     | Weight                                                        |
+| `/temperature` | Signed in     | Temperature                                                   |
+| `/compare`     | Signed in     | Measurement types together                                    |
+| `/settings`    | Everyone      | Settings                                                      |
+| `/dashboard`   | Everyone      | Old address, leads to `/`                                     |
+| `/measure`     | Everyone      | Old address, leads to `/pressure`                             |
+| Anything else  | Everyone      | A page that says it wasn't found and leads to `/`             |
+
+A page for signed-in people leads anyone else to the sign-in form.
 
 ## Getting Started
 
@@ -49,6 +57,8 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 
 ### Supabase Setup
 
+Run the SQL of steps 1 and 2 in the project's SQL Editor. It gives the tables that `supabase/migrations` describes.
+
 **1. Create the tables**
 
 ```sql
@@ -58,6 +68,7 @@ create table blood_pressure_readings (
   systolic_pressure integer not null,
   diastolic_pressure integer not null,
   notes text,
+  tags text[],
   recorded_at timestamptz default now(),
   created_at timestamptz default now(),
   updated_at timestamptz default now()
@@ -84,9 +95,15 @@ create table temperature_readings (
 );
 ```
 
-**2. Enable Row Level Security**
+`tags` isn't shown in the app, but adding guest readings to an account sends it, and fails without it.
+
+**2. Allow each person their own readings**
 
 ```sql
+grant select, insert, update, delete
+on blood_pressure_readings, weight_readings, temperature_readings
+to authenticated;
+
 alter table blood_pressure_readings enable row level security;
 
 create policy "Users can manage their own readings"
@@ -109,16 +126,15 @@ using (auth.uid()::text = user_id)
 with check (auth.uid()::text = user_id);
 ```
 
-With RLS enabled:
+The `grant` lets signed-in people use the tables at all. Supabase no longer does that by itself for new tables. Row Level Security (RLS) then limits each person to their own readings. Without a session, the anon key gives access to no readings.
 
-- Direct access via **anon key without a session** → blocked
-- Access via **authenticated Supabase session** → allowed for own data only
+The tables, constraints and access rules are the same as in the migrations. The migrations grant more: every privilege, and to `anon` and `service_role` too. The app needs only the ones above.
 
-**3. Enable Email Auth**
+**3. Turn on email sign-in**
 
-Supabase Dashboard → Authentication → Providers → Email → enable.
+In the Supabase Dashboard, go to **Authentication → Providers → Email** and enable it. To skip the confirmation email during development, disable **Confirm email** there.
 
-To skip email confirmation during development, disable **Confirm email** in the same settings.
+In **Authentication → URL Configuration**, set **Site URL** to the address of the app. The link in the confirmation email leads there. To use another address, set `NEXT_PUBLIC_SITE_URL` when building and add it to **Redirect URLs**.
 
 ### Installation
 
@@ -133,9 +149,10 @@ Copy `.env.example` to `.env.local` and fill in your values:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=<your-supabase-url>       # Settings > API > Project URL
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>      # Settings > API > anon / publishable
+NEXT_PUBLIC_SITE_URL=<address-of-the-app>          # Optional: where the confirmation email leads
 ```
 
-> The app talks to Supabase directly from the browser using the anon key. Row Level Security (RLS) ensures each user can only access their own data. No server-side secret key is needed.
+> The app talks to Supabase directly from the browser using the anon key. RLS lets each person reach only their own readings. No server-side secret key is needed.
 
 ### Running Locally
 
@@ -145,11 +162,27 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Trying It With Made-up Readings
+
+```bash
+pnpm dev:local
+```
+
+Needs Docker. It starts a local Supabase and opens the app on [http://localhost:3001](http://localhost:3001), without using the project in your `.env`. Stop `pnpm dev` first, because both write to `.next`.
+
+Sign in with password `local-only`:
+
+- `demo@example.com` has four months of readings, with skipped days and weeks
+- `empty@example.com` has none
+
+Readings are dated from the day they were created. `pnpm dev:local --reset` deletes local changes and dates them from today again. `pnpm exec supabase stop` stops the local Supabase.
+
 ## Scripts
 
 | Command           | Description                         |
 | ----------------- | ----------------------------------- |
 | `pnpm dev`        | Start dev server with Turbopack     |
+| `pnpm dev:local`  | Start with made-up local readings   |
 | `pnpm build`      | Build static export to `./out`      |
 | `pnpm lint`       | Run ESLint                          |
 | `pnpm test`       | Run all tests once                  |
@@ -167,7 +200,13 @@ They open the app's screens with `renderApp` and use them as a person would. Sup
 
 - start signed in (`signedIn`) or add an account to sign in with (`addAccount`)
 - add readings (`addReadings`) and check what was saved (`readings`)
-- make loading, adding, editing or deleting fail (`fail`)
+- make loading, adding, editing or deleting fail (`fail`, or `failNext` for one call), work without the app hearing back (`loseNextResponse`), or wait for an answer (`hold`)
+- keep signing in waiting (`holdSignIn`)
+- change account from outside the screen (`switchTo`) or edit a reading as if on another device (`edit`)
+
+`tests/connection.test.tsx` uses the real Supabase client with a stand-in for the network instead, because the client's own retries are part of what it checks. `renderPublished` shows a page as it is before any script runs, and `hydratePublished` lets the app take that page over.
+
+`tests/useAccountReadings.test.tsx` is the one exception that calls a hook directly. It checks that every reading is loaded, also when there are thousands, which would be slow and unclear to check on a screen.
 
 Check what a person can see or what was saved, not component internals.
 
@@ -198,79 +237,100 @@ Go to **Settings → Pages** → Source: **GitHub Actions**.
 
 ```
 app/
-  page.tsx              # Login / sign up
-  measure/              # Record BP readings (public, guest-friendly)
-  dashboard/            # Authenticated hub: BP + weight + temperature tabs, combined chart
-  weight/               # Dedicated weight recording and history (auth only)
-  temperature/          # Dedicated temperature recording and history (auth only)
+  globals.css           # The two themes: every colour in the app
+  page.tsx              # Overview, or sign-in
+  pressure/ weight/ temperature/ compare/ settings/  # The other pages
+  dashboard/ measure/   # Old addresses that lead to the new pages
+  not-found.tsx         # Any other address
 api/
-  bloodPressureApi.ts   # RTK Query API (BP CRUD)
-  weightApi.ts          # RTK Query API (weight CRUD)
-  temperatureApi.ts     # RTK Query API (temperature CRUD)
+  accountReadings.ts    # Account readings: loads, adds, edits and deletes readings of any type (RTK Query)
 components/
-  auth/                 # LoginForm
-  graph/                # Combined multi-series chart (Graph, MultiSeriesLineChart, ChartToggleButtons)
-  history/              # BP history table with sort and period filter
-  measure/              # BP measure form + local readings list
-  nav/                  # NavMenu, ThemeSwitch, LocaleSwitch
-  shared/               # Reusable primitives (LoadingSpinner, ErrorAlert, SortableHead,
-  |                     #   HistoryPagination, DeleteConfirmDialog, ReadingTableRow, ReadingDialog, …)
-  temperature/          # TemperatureForm, TemperatureHistory, TemperatureTableRow, TemperatureGraph
+  auth/                 # LoginForm, SignInGate (what a page shows until it is known who is signed in)
+  chart/                # The line chart (ReadingChart: exact values by pointer and keyboard, ChartDrawing: only the picture)
+  compare/              # Compare: StackedCharts, OverlaidChart and the choice of types
+  guest/                # GuestNotice (readings are only in this tab) and the offer to move them to an account
+  history/              # History of any type: period, list by day with gaps, "Show more"
+  nav/                  # AppFrame (name, tabs, Settings, Add bar)
+  overview/             # Overview: a card with the latest reading and 30-day trend of each type
+  reading/              # The panel that adds, edits and deletes a reading of any type (ReadingPanel, ReadingPanelProvider, AddBar)
+  shared/               # Reusable parts (TypePage, PageState: loading, connection error or content; ChoiceGroup: one answer out of a few, ExportMenu,
+  |                     #   CategoryLabel, ConfirmDialog, Toasts, …)
+  type/                 # Top of a type page: LatestReading, CategoryScale
   ui/                   # UI primitives (shadcn/ui)
-  weight/               # WeightForm, WeightHistory, WeightTableRow, WeightGraph
-  wrapper/              # Redux Provider wrapper
+  wrapper/              # The providers around the whole app
+contexts/
+  AuthContext.tsx             # Who is signed in
+  LocaleContext.tsx           # Chosen language and its words
+  TemperatureUnitContext.tsx  # Chosen temperature unit
 hooks/
   useAuth.ts            # Supabase Auth state
-  useBloodPressure.ts   # BP API CRUD hook
-  useWeight.ts          # Weight API CRUD hook
-  useTemperature.ts     # Temperature API CRUD hook
-  useLocalReadings.ts   # Session storage hook (guest mode)
-  usePagination.ts      # Splits a history into pages
-interfaces/             # TypeScript interfaces (BloodPressure, Weight, Temperature)
+  useGuestReadings.ts   # Guest readings: tab storage and the move to an account
+  useRememberedChoice.ts  # A setting kept on the device
+  useVisibleArea.ts     # What a phone's keyboard leaves visible
+  useWidth.ts           # The width of an element, to draw a chart in it
+  usePagePath.ts        # The address of the page
+  useToday.ts           # The current day, also when the page stays open overnight
+  useFocusReturn.ts     # Puts the keyboard back after a dialog closes
+interfaces/             # TypeScript interfaces (Reading, BloodPressure, Weight, Temperature)
 locales/                # EN and PT-BR translation strings
-store/                  # Redux store (all API slices)
-tests/                  # Screen tests
+store/                  # Redux store
+tests/                  # Screen tests, and measurement type rules tested directly
   support/              # Supabase stand-in, app renderer and test setup
 utils/
   supabaseClientBrowser.ts  # Browser Supabase client (anon key + RLS)
-  bpCategory.ts             # BP category classification
-  temperatureCategory.ts    # Temperature category classification
-  chart.ts                  # BP data transformation
-  measurementsChart.ts      # Weight & temperature data transformation + °C ↔ °F conversion
-  formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
+  connection.ts             # Time limits and retries of the Supabase client
+  measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories and their scales, colours, gap length
+  typePages.ts              # The address of each type's page
+  readingChanges.ts         # Cleaning notes and sorting, the same for account and guest readings
+  startingLocale.ts         # First-visit language, also used before the first paint
+  newId.ts                  # Ids for new readings, made before saving so that a retry is recognised
+  formatDate.ts             # Dates and times in the chosen language
+  readingHistory.ts         # Periods, days, gaps and the 30-day average, by calendar day
+  readingExport.tsx         # CSV and PDF exports of any measurement type (jsPDF loads when the export menu opens)
+  captureChart.ts           # Turns a chart into a picture for the PDF
 ```
 
 ## Validation Rules
 
+The rules live in `utils/measurementTypes.ts` and apply to both adding and editing. Decimals can be typed with a comma or a dot.
+
+The time of a reading can't be in the future when it is saved. Changing something else about a reading leaves its time as it was, to the second.
+
 **Blood Pressure**
 
-- **Systolic**: 70–300 mmHg
-- **Diastolic**: 40–200 mmHg
+- **Systolic**: 70–300 mmHg, whole numbers
+- **Diastolic**: 40–200 mmHg, whole numbers
 - **Notes**: optional, max 240 characters
 
 **Weight**
 
-- **Weight**: 20–300 kg (decimals accepted, e.g. 70.5)
+- **Weight**: 20–300 kg, up to two decimals (e.g. 70.5)
 - **Notes**: optional, max 240 characters
 
 **Temperature**
 
-- **Temperature**: valid numeric value within physiological range
+- **Temperature**: 34–42 °C (93.2–107.6 °F), up to one decimal
 - **Notes**: optional, max 240 characters
 
 ## BP Categories (ACC/AHA 2017)
 
-| Category     | Systolic | Diastolic |
-| ------------ | -------- | --------- |
-| Low (Severe) | < 80     | < 50      |
-| Low          | < 90     | < 60      |
-| Normal       | < 120    | < 80      |
-| Elevated     | 120–129  | < 80      |
-| Stage 1      | 130–139  | 80–89     |
-| Stage 2      | ≥ 140    | ≥ 90      |
-| Crisis       | ≥ 180    | ≥ 120     |
+Checked in this order; the first match wins, so a high value always wins over a low one.
+
+| Category     | Systolic      |     | Diastolic  |
+| ------------ | ------------- | --- | ---------- |
+| Crisis       | above 180     | or  | above 120  |
+| Stage 2      | 140 or more   | or  | 90 or more |
+| Stage 1      | 130 or more   | or  | 80 or more |
+| Elevated     | 120 or more   | and | below 80   |
+| Low (Severe) | below 80      | or  | below 50   |
+| Low          | below 90      | or  | below 60   |
+| Normal       | anything else |     |            |
+
+The two low categories are the app's own, not part of the guideline.
 
 ## Temperature Categories
+
+Uses the °C value rounded to one decimal, which is the number shown on screen in °C.
 
 | Category        | Range (°C)  |
 | --------------- | ----------- |

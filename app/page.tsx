@@ -1,21 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { useAuth } from "@/hooks/useAuth";
+import { SignInGate } from "@/components/auth/SignInGate";
+import { Overview, OverviewPlaceholder } from "@/components/overview/Overview";
 
-export default function Home() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!loading && user) {
-      router.push("/measure");
-    }
-  }, [user, loading, router]);
-
-  if (loading) return null;
-
-  return <LoginForm />;
+/** The Overview, or the sign-in form at the same address, so signing in loads no other page. */
+export default function OverviewPage() {
+  return (
+    <SignInGate placeholder={<OverviewPlaceholder />} guest={<LoginForm />}>
+      <Overview />
+    </SignInGate>
+  );
 }

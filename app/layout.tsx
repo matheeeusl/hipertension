@@ -1,29 +1,21 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 
-import { Metadata } from "next";
+import { Metadata, Viewport } from "next";
 import Wrapper from "@/components/wrapper/wrapper";
-import { NavMenu } from "@/components/nav/NavMenu";
-import { Footer } from "@/components/shared/Footer";
-import { Toaster } from "sonner";
+import { AppFrame } from "@/components/nav/AppFrame";
+import { Toasts } from "@/components/shared/Toasts";
+import { beforeFirstPaint } from "@/utils/startingLocale";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+const font = Bricolage_Grotesque({ subsets: ["latin"] });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
+// Titles are in AppFrame, or in pages it has no tab for, because they follow the chosen language.
 export const metadata: Metadata = {
-  title: {
-    default: "Blood Pressure",
-    template: "Blood Pressure | %s",
-  },
-  description: "Laureano",
+  description: "Record your blood pressure, weight and temperature, and follow them over time.",
 };
+
+// Up to the edges of the screen, which makes phones tell how much room their corners and home bar need.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({
   children,
@@ -32,14 +24,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: beforeFirstPaint }} />
+      </head>
+      <body className={`${font.className} antialiased`}>
         <Wrapper>
-          <NavMenu />
-          {children}
-          <Footer />
-          <Toaster richColors />
+          <AppFrame>{children}</AppFrame>
+          <Toasts />
         </Wrapper>
       </body>
     </html>

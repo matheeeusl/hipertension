@@ -3,6 +3,7 @@
 import { Provider } from 'react-redux';
 import { store } from '../../store';
 import { LocaleProvider } from '@/contexts/LocaleContext';
+import { TemperatureUnitProvider } from '@/contexts/TemperatureUnitContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from 'next-themes';
 
@@ -14,11 +15,13 @@ export default function Wrapper({
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <LocaleProvider>
-        <AuthProvider>
-          <Provider store={store}>
-            {children}
-          </Provider>
-        </AuthProvider>
+        <TemperatureUnitProvider>
+          <AuthProvider>
+            <Provider store={store}>
+              {children}
+            </Provider>
+          </AuthProvider>
+        </TemperatureUnitProvider>
       </LocaleProvider>
     </ThemeProvider>
   )

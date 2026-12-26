@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { en, Translations } from "@/locales/en";
-import { ptBR } from "@/locales/pt-BR";
-
-export type Locale = "en" | "pt-BR";
+import { createContext, useContext, useLayoutEffect, ReactNode } from "react";
+import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { translations, type Locale } from "@/locales";
+import type { Translations } from "@/locales/en";
+import { HIDE_WORDS, startingLocale } from "@/utils/startingLocale";
 
 interface LocaleContextType {
   locale: Locale;
@@ -14,29 +14,22 @@ interface LocaleContextType {
 
 const LocaleContext = createContext<LocaleContextType>({
   locale: "en",
-  t: en,
+  t: translations.en,
   setLocale: () => {},
 });
 
 export const LocaleProvider = ({ children }: { children: ReactNode }) => {
-  const [locale, setLocaleState] = useState<Locale>("en");
+  const [chosen, setLocale] = useRememberedChoice("locale", startingLocale);
+  const locale = chosen ?? "en";
 
-  useEffect(() => {
-    const stored = localStorage.getItem("locale") as Locale;
-    if (stored === "en" || stored === "pt-BR") {
-      setLocaleState(stored);
-    }
-  }, []);
-
-  const setLocale = (newLocale: Locale) => {
-    localStorage.setItem("locale", newLocale);
-    setLocaleState(newLocale);
-  };
-
-  const t = locale === "pt-BR" ? ptBR : en;
+  useLayoutEffect(() => {
+    if (!chosen) return;
+    document.documentElement.lang = chosen;
+    document.documentElement.removeAttribute(HIDE_WORDS);
+  }, [chosen]);
 
   return (
-    <LocaleContext.Provider value={{ locale, t, setLocale }}>
+    <LocaleContext.Provider value={{ locale, t: translations[locale], setLocale }}>
       {children}
     </LocaleContext.Provider>
   );

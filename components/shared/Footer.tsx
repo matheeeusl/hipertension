@@ -1,5 +1,12 @@
-export const Footer = () => (
-  <footer className="border-t py-4 px-6 text-center text-xs text-muted-foreground">
-    © 2026 Matheus Laureano. All rights reserved.
-  </footer>
-);
+"use client";
+
+import { useLocale } from "@/contexts/LocaleContext";
+
+export const Footer = () => {
+  const { t } = useLocale();
+  return (
+    <footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground">
+      {t.copyright}
+    </footer>
+  );
+};
