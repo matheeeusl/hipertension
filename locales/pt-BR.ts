@@ -116,6 +116,12 @@ export const ptBR: Translations = {
     },
     addFirst: "Adicione a primeira e ela aparecerá aqui.",
   },
+  overview: {
+    trendNote: "As tendências mostram os últimos 30 dias.",
+    trend: (count, first) => `${count} medições nos últimos 30 dias, a primeira ${first}`,
+    oneReading: "1 medição nos últimos 30 dias",
+    addFirst: "Adicionar a primeira",
+  },
   period: {
     label: "Período",
     options: { "7days": "7 dias", "30days": "30 dias", "90days": "90 dias", all: "Tudo" },

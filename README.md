@@ -221,6 +221,7 @@ components/
   history/              # History of any type: period, list by day with gaps, "Show more"
   measure/              # A guest's list of readings, and the offer to move them to an account
   nav/                  # AppFrame (name, tabs, Settings, Add bar)
+  overview/             # Overview: a card with the latest reading and 30-day trend of each type
   reading/              # The panel that adds, edits and deletes a reading of any type (ReadingPanel, ReadingPanelProvider, AddBar)
   shared/               # Reusable primitives (ChoiceGroup: one answer out of a few, LanguageChoice, PageState: loading, connection error or content; LoadingSpinner, ErrorAlert, CategoryLabel,
   |                     #   TypePage, ConfirmDialog, ReadingTableRow (guests), …)
@@ -236,6 +237,7 @@ hooks/
   useGuestReadings.ts   # Guest readings: tab storage and the move to an account
   useRememberedChoice.ts  # A setting kept on the device
   useVisibleArea.ts     # What a phone's keyboard leaves visible
+  useWidth.ts           # The width of an element, to draw a chart in it
   usePagePath.ts        # The address of the page
   useToday.ts           # The current day, also when the page stays open overnight
   useFocusReturn.ts     # Puts the keyboard back after a dialog closes

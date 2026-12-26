@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useTemperatureUnit } from "@/contexts/TemperatureUnitContext";
 import { useToday } from "@/hooks/useToday";
+import { useWidth } from "@/hooks/useWidth";
 import { chartLayout, timeAt } from "@/utils/chartLayout";
 import {
   chartTimes,
@@ -217,17 +218,3 @@ export const GapNote = ({ series }: { series: ChartSeries[] }) => {
 
 const nearest = (times: number[], time: number): number =>
   times.reduce((best, other) => (Math.abs(other - time) < Math.abs(best - time) ? other : best));
-
-/** The width of an element, 0 until it is on the page. */
-const useWidth = () => {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  const measure = useCallback(() => setWidth(box.current?.getBoundingClientRect().width ?? 0), []);
-  useEffect(() => {
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(box.current!);
-    return () => observer.disconnect();
-  }, [measure]);
-  return [box, width] as const;
-};

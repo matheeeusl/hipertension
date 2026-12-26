@@ -116,6 +116,13 @@ export const en = {
     },
     addFirst: "Add your first one and it will appear here.",
   },
+  overview: {
+    trendNote: "Trends show the last 30 days.",
+    trend: (count: number, first: string) =>
+      `${count} readings in the last 30 days, the first ${first}`,
+    oneReading: "1 reading in the last 30 days",
+    addFirst: "Add the first one",
+  },
   period: {
     label: "Period",
     options: { "7days": "7 days", "30days": "30 days", "90days": "90 days", all: "All" },

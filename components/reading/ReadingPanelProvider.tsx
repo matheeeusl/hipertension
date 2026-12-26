@@ -20,8 +20,11 @@ import type { MeasurementType } from "@/utils/measurementTypes";
 import { ReadingPanel } from "./ReadingPanel";
 
 interface ReadingPanelContextType {
-  /** Opens the panel to add a reading. Undefined until it is known where to save it. */
-  add: (() => void) | undefined;
+  /**
+   * Opens the panel to add a reading, of the type on screen or used last unless told
+   * otherwise. Undefined until it is known where to save it. `returnTo` as in `open`.
+   */
+  add: ((type?: MeasurementType, returnTo?: () => HTMLElement | null) => void) | undefined;
   /**
    * Opens the panel to edit or delete a reading. Afterwards the keyboard goes back
    * to where it was. If that is gone, `returnTo` says where to go.
@@ -85,14 +88,14 @@ export const ReadingPanelProvider = ({ children }: { children: ReactNode }) => {
   const owner = user?.id ?? "guest";
 
   const context = useMemo(() => {
-    const wanted = viewed ?? lastType;
     return {
       add:
         destination &&
-        (() =>
+        ((wanted = viewed ?? lastType, returnTo?: () => HTMLElement | null) =>
           setOpened({
             owner,
             type: destination.types.includes(wanted) ? wanted : destination.types[0],
+            returnTo,
           })),
       open: (
         type: MeasurementType,
