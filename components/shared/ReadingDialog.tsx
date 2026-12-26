@@ -18,9 +18,14 @@ import {
 } from "@/components/ui/dialog";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useBloodPressure } from "@/hooks/useBloodPressure";
-import { getBPCategory } from "@/utils/bpCategory";
+import { categoryColors } from "@/utils/categoryColors";
 import { formatDate } from "@/utils/formatDate";
-import { NOTES_MAX_LENGTH, changedValue, toFieldText } from "@/utils/measurementTypes";
+import {
+  NOTES_MAX_LENGTH,
+  bloodPressureCategory,
+  changedValue,
+  toFieldText,
+} from "@/utils/measurementTypes";
 import { notesSchema, valueSchema } from "@/utils/readingSchema";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -33,18 +38,17 @@ type EditFormData = {
 
 interface Props {
   reading: BloodPressure;
-  categories: Parameters<typeof getBPCategory>[2];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   userId?: string;
 }
 
-export const ReadingDialog = ({ reading, categories, open, onOpenChange, userId }: Props) => {
+export const ReadingDialog = ({ reading, open, onOpenChange, userId }: Props) => {
   const [isEditing, setIsEditing] = useState(false);
   const { locale, t } = useLocale();
   const { updateReading, isUpdating } = useBloodPressure(userId ?? "");
 
-  const category = getBPCategory(reading.systolic_pressure, reading.diastolic_pressure, categories);
+  const category = bloodPressureCategory(reading.systolic_pressure, reading.diastolic_pressure);
 
   const EditSchema = useMemo(
     () =>
@@ -173,8 +177,8 @@ export const ReadingDialog = ({ reading, categories, open, onOpenChange, userId 
                 )}
               </DialogTitle>
               <DialogDescription asChild>
-                <span className={`text-sm font-medium ${category.color}`}>
-                  {category.text}
+                <span className={`text-sm font-medium ${categoryColors[category]}`}>
+                  {t.history.categories[category]}
                 </span>
               </DialogDescription>
             </DialogHeader>

@@ -4,9 +4,11 @@ import { format } from "date-fns";
 import { BloodPressure } from "@/interfaces/BloodPressure";
 import { Weight } from "@/interfaces/Weight";
 import { Temperature } from "@/interfaces/Temperature";
-import { getBPCategory } from "@/utils/bpCategory";
-import { getTemperatureCategory } from "@/utils/temperatureCategory";
-import { celsiusToFahrenheit } from "@/utils/measurementTypes";
+import {
+  bloodPressureCategory,
+  celsiusToFahrenheit,
+  temperatureCategory,
+} from "@/utils/measurementTypes";
 import { FilterPeriod } from "@/utils/periodFilter";
 import { Translations } from "@/locales/en";
 
@@ -55,7 +57,7 @@ export const exportBPToCSV = (
   const headers = [t.graph.dateLabel, t.export.time, t.export.systolicMmhg, t.export.diastolicMmhg, t.history.columns.category, t.history.columns.notes];
   const rows = data.map((r) => {
     const { date, time } = formatRowDate(r.recorded_at);
-    const category = getBPCategory(r.systolic_pressure, r.diastolic_pressure, t.history.categories).text;
+    const category = t.history.categories[bloodPressureCategory(r.systolic_pressure, r.diastolic_pressure)];
     return [date, time, r.systolic_pressure, r.diastolic_pressure, category, r.notes ?? ""].map(escapeCSV).join(",");
   });
   const csv = [headers.join(","), ...rows].join("\n");
@@ -81,7 +83,7 @@ export const exportTemperatureToCSV = (
   const rows = data.map((r) => {
     const { date, time } = formatRowDate(r.recorded_at);
     const f = celsiusToFahrenheit(r.temperature);
-    const category = getTemperatureCategory(r.temperature, t.temperature.categories).text;
+    const category = t.temperature.categories[temperatureCategory(r.temperature)];
     return [date, time, r.temperature, f, category, r.notes ?? ""].map(escapeCSV).join(",");
   });
   const csv = [headers.join(","), ...rows].join("\n");
@@ -180,7 +182,7 @@ export const exportBPToPDF = async (
   for (const r of data) {
     y = addPageIfNeeded(doc, y, lineH);
     const { date, time } = formatRowDate(r.recorded_at);
-    const category = getBPCategory(r.systolic_pressure, r.diastolic_pressure, t.history.categories).text;
+    const category = t.history.categories[bloodPressureCategory(r.systolic_pressure, r.diastolic_pressure)];
     const row = [date, time, String(r.systolic_pressure), String(r.diastolic_pressure), category, r.notes ?? ""];
     xOff = MM_LEFT;
     row.forEach((val, i) => {
@@ -343,7 +345,7 @@ export const exportTemperatureToPDF = async (
     y = addPageIfNeeded(doc, y, lineH);
     const { date, time } = formatRowDate(r.recorded_at);
     const displayTemp = unit === "F" ? celsiusToFahrenheit(r.temperature) : r.temperature;
-    const category = getTemperatureCategory(r.temperature, t.temperature.categories).text;
+    const category = t.temperature.categories[temperatureCategory(r.temperature)];
     const row = [date, time, String(displayTemp), category, r.notes ?? ""];
     xOff = MM_LEFT;
     row.forEach((val, i) => {

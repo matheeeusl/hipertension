@@ -184,7 +184,6 @@ export const TemperatureHistory = ({ userId }: { userId: string }) => {
                 key={reading.id}
                 reading={reading}
                 unit={unit}
-                categories={t.temperature.categories}
                 onDelete={setPendingDeleteId}
                 userId={userId}
               />

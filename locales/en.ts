@@ -107,6 +107,7 @@ export const en = {
       stage2: "Stage 2",
       crisis: "Crisis",
     },
+    lowCategoriesNote: "The Low and Low (Severe) categories are the app's own, not part of the guideline.",
   },
   localReadings: {
     title: "Session Readings",

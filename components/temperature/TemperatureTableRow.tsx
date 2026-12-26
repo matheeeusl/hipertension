@@ -19,10 +19,11 @@ import {
 } from "@/components/ui/dialog";
 import { useLocale } from "@/contexts/LocaleContext";
 import { formatDate } from "@/utils/formatDate";
-import { getTemperatureCategory } from "@/utils/temperatureCategory";
+import { categoryColors } from "@/utils/categoryColors";
 import {
   NOTES_MAX_LENGTH,
   changedValue,
+  temperatureCategory,
   toFieldText,
   unitLabel,
   type TemperatureUnit,
@@ -40,18 +41,17 @@ type EditFormData = {
 interface Props {
   reading: Temperature;
   unit: TemperatureUnit;
-  categories: Parameters<typeof getTemperatureCategory>[1];
   onDelete: (id: string) => void;
   userId?: string;
 }
 
-export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userId }: Props) => {
+export const TemperatureTableRow = ({ reading, unit, onDelete, userId }: Props) => {
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { t, locale } = useLocale();
   const { updateReading, isUpdating } = useTemperature(userId ?? "");
 
-  const category = getTemperatureCategory(reading.temperature, categories);
+  const category = temperatureCategory(reading.temperature);
   const displayTemperature = `${toFieldText("temperature", reading.temperature, unit)} ${unitLabel("temperature", unit)}`;
 
   const EditSchema = useMemo(
@@ -100,7 +100,7 @@ export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userI
     <>
       <TableRow className="cursor-pointer" onClick={() => setOpen(true)}>
         <TableCell className="font-medium">{displayTemperature}</TableCell>
-        <TableCell className={`text-sm ${category.color}`}>{category.text}</TableCell>
+        <TableCell className={`text-sm ${categoryColors[category]}`}>{t.temperature.categories[category]}</TableCell>
         <TableCell className="text-sm">
           {formatDate(reading.recorded_at, "MMM dd, yyyy HH:mm", locale)}
         </TableCell>
@@ -195,7 +195,7 @@ export const TemperatureTableRow = ({ reading, unit, categories, onDelete, userI
               <div className="space-y-3 text-sm">
                 <div>
                   <span className="text-muted-foreground block mb-1">{t.temperature.columns.category}</span>
-                  <p className={`font-medium ${category.color}`}>{category.text}</p>
+                  <p className={`font-medium ${categoryColors[category]}`}>{t.temperature.categories[category]}</p>
                 </div>
                 <div>
                   <span className="text-muted-foreground block mb-1">{t.temperature.columns.notes}</span>

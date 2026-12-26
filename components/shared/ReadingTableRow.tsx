@@ -6,23 +6,23 @@ import { BloodPressure } from "@/interfaces/BloodPressure";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useLocale } from "@/contexts/LocaleContext";
-import { getBPCategory } from "@/utils/bpCategory";
+import { categoryColors } from "@/utils/categoryColors";
 import { formatDate } from "@/utils/formatDate";
+import { bloodPressureCategory } from "@/utils/measurementTypes";
 import { ReadingDialog } from "./ReadingDialog";
 
 interface Props {
   reading: BloodPressure;
-  categories: Parameters<typeof getBPCategory>[2];
   dateFormat: string;
   onDelete: (id: string) => void;
   userId?: string;
 }
 
-export const ReadingTableRow = ({ reading, categories, dateFormat, onDelete, userId }: Props) => {
+export const ReadingTableRow = ({ reading, dateFormat, onDelete, userId }: Props) => {
   const [open, setOpen] = useState(false);
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
 
-  const category = getBPCategory(reading.systolic_pressure, reading.diastolic_pressure, categories);
+  const category = bloodPressureCategory(reading.systolic_pressure, reading.diastolic_pressure);
 
   return (
     <>
@@ -30,7 +30,7 @@ export const ReadingTableRow = ({ reading, categories, dateFormat, onDelete, use
         <TableCell className="font-medium">{reading.systolic_pressure}</TableCell>
         <TableCell className="font-medium">{reading.diastolic_pressure}</TableCell>
         <TableCell>
-          <span className={`text-sm ${category.color}`}>{category.text}</span>
+          <span className={`text-sm ${categoryColors[category]}`}>{t.history.categories[category]}</span>
         </TableCell>
         <TableCell className="text-sm">
           {formatDate(reading.recorded_at, dateFormat, locale)}
@@ -52,7 +52,6 @@ export const ReadingTableRow = ({ reading, categories, dateFormat, onDelete, use
 
       <ReadingDialog
         reading={reading}
-        categories={categories}
         open={open}
         onOpenChange={setOpen}
         userId={userId}
