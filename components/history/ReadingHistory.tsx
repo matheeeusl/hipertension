@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 import { ChartLegend, GapNote, ReadingChart } from "@/components/chart/ReadingChart";
+import { useReadingPanel } from "@/components/reading/ReadingPanelProvider";
 import { ChoiceGroup } from "@/components/shared/ChoiceGroup";
 import { ExportMenu } from "@/components/shared/ExportMenu";
 import { Button } from "@/components/ui/button";
@@ -12,32 +13,31 @@ import type { Reading } from "@/interfaces/Reading";
 import { chartDates, chartSeries } from "@/utils/chartSeries";
 import type { MeasurementType } from "@/utils/measurementTypes";
 import { DEFAULT_PERIOD, inPeriod, PERIODS, type Period } from "@/utils/readingHistory";
-import { ReadingDetails } from "./ReadingDetails";
-import { ReadingList } from "./ReadingList";
+import { ReadingList, type ReadingListHandle } from "./ReadingList";
 
 interface Props {
   type: MeasurementType;
   /** All readings of the type, newest first, from an account or from this tab. */
   readings: Reading[];
-  /** Rejects if the reading may still be there. */
-  onDelete: (id: string) => Promise<void> | void;
-  /** Whether these are account readings, which can be edited. */
-  editable?: boolean;
 }
 
 /** The readings of a chosen period. The chart, the list and the export all follow that period. */
-export const ReadingHistory = ({ type, readings, onDelete, editable = false }: Props) => {
+export const ReadingHistory = ({ type, readings }: Props) => {
   const { t } = useLocale();
   const { unit } = useTemperatureUnit();
   const title = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<ReadingListHandle>(null);
+  const panel = useReadingPanel();
   const today = useToday();
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
-  const [details, setDetails] = useState<{ id: string; open: boolean }>();
 
   const listed = useMemo(() => inPeriod(readings, period, today), [readings, period, today]);
   const series = useMemo(() => [chartSeries(type, listed, { t, unit })], [type, listed, t, unit]);
-  const opened = details && readings.find(({ id }) => id === details.id);
+
+  // A changed time can move a reading to another day, or out of the list.
+  const open = (reading: Reading) =>
+    panel.open(type, reading, () => list.current?.find(reading.id) ?? heading.current);
 
   return (
     <section aria-labelledby={title} className="space-y-5">
@@ -77,24 +77,12 @@ export const ReadingHistory = ({ type, readings, onDelete, editable = false }: P
           {/* A new period starts at the top of its list. */}
           <ReadingList
             key={period}
+            ref={list}
             type={type}
             readings={listed}
-            onOpen={(id) => setDetails({ id, open: true })}
+            onOpen={open}
           />
         </>
-      )}
-
-      {details && opened && (
-        <ReadingDetails
-          key={details.id}
-          type={type}
-          reading={opened}
-          open={details.open}
-          onOpenChange={(open) => setDetails({ ...details, open })}
-          editable={editable}
-          onDelete={onDelete}
-          afterDelete={heading}
-        />
       )}
     </section>
   );

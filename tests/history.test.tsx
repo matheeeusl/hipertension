@@ -318,7 +318,7 @@ describe.each(types)("$type history", ({ table, path, values, shown, empty, gap 
     const user = renderApp(path);
     const remove = async (note: string) => {
       await user.click(await findReading(note));
-      await user.click(await screen.findByRole("button", { name: "Delete" }));
+      await user.click(await screen.findByRole("button", { name: "Delete reading" }));
       const confirm = await screen.findByRole("alertdialog");
       await user.click(within(confirm).getByRole("button", { name: "Delete" }));
       await waitFor(() => expect(screen.queryByText(note)).not.toBeInTheDocument());
@@ -347,7 +347,7 @@ describe.each(types)("$type history", ({ table, path, values, shown, empty, gap 
     await user.click(screen.getByRole("button", { name: "Show more" }));
 
     await user.click(await findReading("day 14"));
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete reading" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }),
     );
@@ -390,12 +390,12 @@ describe("opening a reading with the keyboard", () => {
     await waitFor(async () => expect(await findReading("118/76 mmHg")).toHaveFocus());
 
     await user.keyboard("{Enter}");
-    (await screen.findByRole("button", { name: "Delete" })).focus();
+    (await screen.findByRole("button", { name: "Delete reading" })).focus();
     await user.keyboard("{Enter}");
     const question = await screen.findByRole("alertdialog");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(question).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Delete reading" })).toHaveFocus());
 
     await user.keyboard("{Enter}");
     within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }).focus();

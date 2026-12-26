@@ -1,15 +1,13 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useAccountReadings } from "@/api/accountReadings";
 import Wrapper from "@/components/wrapper/wrapper";
 import type { MeasurementType } from "@/utils/measurementTypes";
 import { fakeSupabase, type TableName } from "./support/fakeSupabase";
 
-/** What the account readings module offers that no screen uses yet. Move these to the screens that do. */
+/** Loading many readings, which would be slow and unclear to check on a screen. */
 
 const OLDER = "2026-03-01T08:00:00.000Z";
-const NEWER = "2026-03-02T08:00:00.000Z";
-const NEWEST = "2026-03-03T08:00:00.000Z";
 
 const types: { type: MeasurementType; table: TableName; values: Record<string, number> }[] = [
   {
@@ -34,43 +32,6 @@ describe.each(types)("$type readings", ({ type, table, values }) => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     return result;
   };
-  const times = (readings: { recorded_at: string }[]) => readings.map((r) => r.recorded_at);
-
-  it("are saved with a chosen time and listed newest first", async () => {
-    fakeSupabase.addReadings(table, userId, [{ ...values, recorded_at: NEWER }]);
-    const result = await open();
-
-    await act(() => result.current.add({ ...values, recorded_at: OLDER } as never));
-
-    expect(times(result.current.readings)).toEqual([NEWER, OLDER]);
-    expect(times(fakeSupabase.readings(table))).toEqual([NEWER, OLDER]);
-  });
-
-  it("can be moved to another time without changing anything else", async () => {
-    fakeSupabase.addReadings(table, userId, [
-      { ...values, recorded_at: OLDER, notes: "at rest" },
-      { ...values, recorded_at: NEWER },
-    ]);
-    const result = await open();
-    const { id } = result.current.readings[1];
-
-    await act(() => result.current.edit(id, { recorded_at: NEWEST }));
-
-    expect(times(result.current.readings)).toEqual([NEWEST, NEWER]);
-    expect(fakeSupabase.readings(table)).toMatchObject([
-      { ...values, id, recorded_at: NEWEST, notes: "at rest" },
-      { ...values, recorded_at: NEWER },
-    ]);
-  });
-
-  it("accept an edit that changes nothing", async () => {
-    fakeSupabase.addReadings(table, userId, [values]);
-    const result = await open();
-    // The real database answers an empty change with an error.
-    fakeSupabase.fail(table, "update");
-
-    await expect(result.current.edit(result.current.readings[0].id, {})).resolves.toBeUndefined();
-  });
 
   it("can be loaded again after a failure", async () => {
     fakeSupabase.addReadings(table, userId, [values]);
@@ -85,15 +46,6 @@ describe.each(types)("$type readings", ({ type, table, values }) => {
     answer();
     await waitFor(() => expect(result.current.readings).toMatchObject([values]));
     expect(result.current).toMatchObject({ failed: false, isLoading: false });
-  });
-
-  it("reject a change that isn't saved", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    fakeSupabase.fail(table, "insert");
-    const result = await open();
-
-    await act(() => expect(result.current.add(values as never)).rejects.toBeDefined());
-    expect(result.current.isSaving).toBe(false);
   });
 
   it("are all loaded, although the database gives at most 1000 at a time", async () => {

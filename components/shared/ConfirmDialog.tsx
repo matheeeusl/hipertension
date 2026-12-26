@@ -21,7 +21,8 @@ interface Props {
   confirmLabel: string;
 }
 
-export const DeleteConfirmDialog = ({
+/** A question before something that can't be undone. */
+export const ConfirmDialog = ({
   open,
   onOpenChange,
   onConfirm,

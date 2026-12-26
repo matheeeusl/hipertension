@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { useAuth } from "@/hooks/useAuth";
-import type { Reading, ReadingInput } from "@/interfaces/Reading";
+import type { Reading, ReadingChanges, ReadingDestination } from "@/interfaces/Reading";
 import type { MeasurementType } from "@/utils/measurementTypes";
 import supabase from "@/utils/supabaseClientBrowser";
 
@@ -26,12 +26,33 @@ interface Owner {
   userId: string;
 }
 
-/** What is sent for a change to any type. The hook's types say what each type needs. */
-type Changes = Partial<ReadingInput<MeasurementType>>;
-
 const failure = (error: { message: string }) => ({
   error: { status: "CUSTOM_ERROR" as const, error: error.message },
 });
+
+/** How long to wait for an answer to a change, in milliseconds. */
+const CHANGE_LIMIT = 15_000;
+
+/**
+ * Stops waiting for a change that gets no answer, and calls off what wasn't sent
+ * yet. It may have been saved all the same, so every change here is safe to repeat.
+ * The limit includes renewing the sign-in, which can take as long as a bad connection lasts.
+ */
+const withinLimit = async <Result>(change: (signal: AbortSignal) => Promise<Result>) => {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const noAnswer = new Promise<ReturnType<typeof failure>>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(failure({ message: "No answer in time" }));
+    }, CHANGE_LIMIT);
+  });
+  try {
+    return await Promise.race([change(controller.signal), noAnswer]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 /** Empty notes are saved as none, which is also how editing clears them. */
 const cleanNotes = (notes: string | null | undefined) => (notes?.trim() === "" ? null : notes);
@@ -84,20 +105,38 @@ export const accountReadingsApi = createApi({
       providesTags: (_result, _error, { type }) => [type],
     }),
 
-    add: builder.mutation<Reading, Owner & { input: Changes }>({
-      queryFn: async ({ type, userId, input }) => {
-        const { data, error } = await supabase
-          .from(tables[type])
-          .insert([{
+    /**
+     * Saves a new reading under an id made by the app. An id that is taken means
+     * that an earlier attempt was saved although its answer got lost, so then this
+     * changes that reading to what was entered last.
+     */
+    add: builder.mutation<Reading, Owner & { id: string; input: ReadingChanges }>({
+      queryFn: ({ type, userId, id, input }) =>
+        withinLimit(async (signal) => {
+          const values = {
             ...input,
             notes: cleanNotes(input.notes),
             recorded_at: input.recorded_at ?? new Date().toISOString(),
-            user_id: userId,
-          }])
-          .select()
-          .single();
-        return error ? failure(error) : { data };
-      },
+          };
+          const { data, error } = await supabase
+            .from(tables[type])
+            .insert([{ ...values, id, user_id: userId }])
+            .select()
+            .abortSignal(signal)
+            .single();
+          if (!error) return { data };
+          if (error.code !== UNIQUE_VIOLATION) return failure(error);
+
+          const { data: replaced, error: replaceError } = await supabase
+            .from(tables[type])
+            .update(values)
+            .eq("id", id)
+            .eq("user_id", userId)
+            .select()
+            .abortSignal(signal)
+            .single();
+          return replaceError ? failure(replaceError) : { data: replaced };
+        }),
       onQueryStarted: ({ type, userId }, { dispatch, queryFulfilled }) =>
         showOnceSaved(dispatch, queryFulfilled, { type, userId }, (readings, added) => [
           added,
@@ -106,17 +145,19 @@ export const accountReadingsApi = createApi({
       invalidatesTags: reload,
     }),
 
-    edit: builder.mutation<Reading, Owner & { id: string; changes: Changes }>({
-      queryFn: async ({ type, userId, id, changes }) => {
-        const { data, error } = await supabase
-          .from(tables[type])
-          .update({ ...changes, notes: cleanNotes(changes.notes) })
-          .eq("id", id)
-          .eq("user_id", userId)
-          .select()
-          .single();
-        return error ? failure(error) : { data };
-      },
+    edit: builder.mutation<Reading, Owner & { id: string; changes: ReadingChanges }>({
+      queryFn: ({ type, userId, id, changes }) =>
+        withinLimit(async (signal) => {
+          const { data, error } = await supabase
+            .from(tables[type])
+            .update({ ...changes, notes: cleanNotes(changes.notes) })
+            .eq("id", id)
+            .eq("user_id", userId)
+            .select()
+            .abortSignal(signal)
+            .single();
+          return error ? failure(error) : { data };
+        }),
       onQueryStarted: ({ type, userId, id }, { dispatch, queryFulfilled }) =>
         showOnceSaved(dispatch, queryFulfilled, { type, userId }, (readings, edited) => [
           edited,
@@ -126,14 +167,16 @@ export const accountReadingsApi = createApi({
     }),
 
     remove: builder.mutation<null, Owner & { id: string }>({
-      queryFn: async ({ type, userId, id }) => {
-        const { error } = await supabase
-          .from(tables[type])
-          .delete()
-          .eq("id", id)
-          .eq("user_id", userId);
-        return error ? failure(error) : { data: null };
-      },
+      queryFn: ({ type, userId, id }) =>
+        withinLimit(async (signal) => {
+          const { error } = await supabase
+            .from(tables[type])
+            .delete()
+            .eq("id", id)
+            .eq("user_id", userId)
+            .abortSignal(signal);
+          return error ? failure(error) : { data: null };
+        }),
       onQueryStarted: ({ type, userId, id }, { dispatch, queryFulfilled }) =>
         showOnceSaved(dispatch, queryFulfilled, { type, userId }, (readings) =>
           without(readings, id),
@@ -150,29 +193,34 @@ export const accountReadingsApi = createApi({
       "saved" | "in other account",
       { type: "bloodPressure"; userId: string; reading: Reading<"bloodPressure"> }
     >({
-      queryFn: async ({ type, userId, reading }) => {
-        const { error } = await supabase.from(tables[type]).insert([{
-          id: reading.id,
-          systolic_pressure: reading.systolic_pressure,
-          diastolic_pressure: reading.diastolic_pressure,
-          notes: cleanNotes(reading.notes),
-          tags: reading.tags ?? null,
-          user_id: userId,
-          recorded_at: reading.recorded_at,
-        }]);
-        if (!error) return { data: "saved" };
-        if (error.code !== UNIQUE_VIOLATION) return failure(error);
+      queryFn: ({ type, userId, reading }) =>
+        withinLimit(async (signal) => {
+          const { error } = await supabase
+            .from(tables[type])
+            .insert([{
+              id: reading.id,
+              systolic_pressure: reading.systolic_pressure,
+              diastolic_pressure: reading.diastolic_pressure,
+              notes: cleanNotes(reading.notes),
+              tags: reading.tags ?? null,
+              user_id: userId,
+              recorded_at: reading.recorded_at,
+            }])
+            .abortSignal(signal);
+          if (!error) return { data: "saved" };
+          if (error.code !== UNIQUE_VIOLATION) return failure(error);
 
-        // The access rules hide other people's readings, so an id that is taken
-        // but can't be seen belongs to another account.
-        const { data, error: checkError } = await supabase
-          .from(tables[type])
-          .select("*")
-          .eq("id", reading.id)
-          .eq("user_id", userId);
-        if (checkError) return failure(checkError);
-        return { data: data.length > 0 ? "saved" : "in other account" };
-      },
+          // The access rules hide other people's readings, so an id that is taken
+          // but can't be seen belongs to another account.
+          const { data, error: checkError } = await supabase
+            .from(tables[type])
+            .select("*")
+            .eq("id", reading.id)
+            .eq("user_id", userId)
+            .abortSignal(signal);
+          if (checkError) return failure(checkError);
+          return { data: data.length > 0 ? "saved" : "in other account" };
+        }),
       invalidatesTags: reload,
     }),
   }),
@@ -202,13 +250,7 @@ const showOnceSaved = async <Saved>(
 
 const NONE: never[] = [];
 
-/**
- * The signed-in person's readings of one measurement type.
- *
- * `add`, `edit` and `remove` reject when the change isn't known to be saved.
- * Tell the person in their language: the error itself is logged here and isn't
- * meant to be shown.
- */
+/** The signed-in person's readings of one measurement type. */
 export const useAccountReadings = <T extends MeasurementType>(type: T) => {
   const { user, status, connectionError, retry: reconnect } = useAuth();
   const userId = user?.id;
@@ -218,34 +260,6 @@ export const useAccountReadings = <T extends MeasurementType>(type: T) => {
     { type, userId: userId ?? "" },
     { skip: !userId },
   );
-  const [addReading, { isLoading: isAdding }] = accountReadingsApi.useAddMutation();
-  const [editReading, { isLoading: isEditing }] = accountReadingsApi.useEditMutation();
-  const [removeReading] = accountReadingsApi.useRemoveMutation();
-
-  const actions = useMemo(() => {
-    const attempt = async (change: (owner: Owner) => Promise<unknown>) => {
-      try {
-        if (!userId) throw new Error("Not signed in");
-        await change({ type, userId });
-      } catch (error) {
-        console.error(`Could not save a change to ${type} readings:`, error);
-        throw error;
-      }
-    };
-
-    return {
-      /** Saves a new reading, taken now unless it has a `recorded_at`. */
-      add: (input: ReadingInput<T>) =>
-        attempt((owner) => addReading({ ...owner, input }).unwrap()),
-      /** Changes only what is given: values, `recorded_at` or `notes` (empty clears them). */
-      edit: async (id: string, changes: Partial<ReadingInput<T>>) => {
-        // The database reports an error when there is nothing to change.
-        if (Object.values(changes).every((value) => value === undefined)) return;
-        await attempt((owner) => editReading({ ...owner, id, changes }).unwrap());
-      },
-      remove: (id: string) => attempt((owner) => removeReading({ ...owner, id }).unwrap()),
-    };
-  }, [type, userId, addReading, editReading, removeReading]);
 
   // Readings that did load stay on screen even if loading them again fails.
   const hasNothing = currentData === undefined && status !== "signedOut";
@@ -263,10 +277,45 @@ export const useAccountReadings = <T extends MeasurementType>(type: T) => {
       if (connectionError) reconnect();
       if (userId && isError) refetch();
     },
-    ...actions,
-    /** An `add` or `edit` made through this call of the hook is under way. */
-    isSaving: isAdding || isEditing,
   };
+};
+
+const ALL_TYPES: readonly MeasurementType[] = ["bloodPressure", "weight", "temperature"];
+
+/**
+ * Changes to the signed-in person's readings. Tell the person about a rejection in
+ * their language: the error itself is logged here and isn't meant to be shown.
+ */
+export const useAccountDestination = (): ReadingDestination => {
+  const userId = useAuth().user?.id;
+  const [addReading] = accountReadingsApi.useAddMutation();
+  const [editReading] = accountReadingsApi.useEditMutation();
+  const [removeReading] = accountReadingsApi.useRemoveMutation();
+
+  return useMemo(() => {
+    const attempt = async (type: MeasurementType, change: (owner: Owner) => Promise<unknown>) => {
+      try {
+        if (!userId) throw new Error("Not signed in");
+        await change({ type, userId });
+      } catch (error) {
+        console.error(`Could not save a change to ${type} readings:`, error);
+        throw error;
+      }
+    };
+
+    return {
+      place: "account",
+      types: ALL_TYPES,
+      add: (type, id, input) =>
+        attempt(type, (owner) => addReading({ ...owner, id, input }).unwrap()),
+      edit: async (type, id, changes) => {
+        // The database reports an error when there is nothing to change.
+        if (Object.values(changes).every((value) => value === undefined)) return;
+        await attempt(type, (owner) => editReading({ ...owner, id, changes }).unwrap());
+      },
+      remove: (type, id) => attempt(type, (owner) => removeReading({ ...owner, id }).unwrap()),
+    };
+  }, [userId, addReading, editReading, removeReading]);
 };
 
 export const useSaveExistingReading = () => accountReadingsApi.useSaveExistingMutation()[0];

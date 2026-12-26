@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { exportedFile } from "./support/exports";
 import { fakeSupabase } from "./support/fakeSupabase";
 import { findReading } from "./support/history";
+import { openAdd } from "./support/panel";
 import { renderApp } from "./support/renderApp";
 
 const words = {
@@ -12,7 +13,8 @@ const words = {
     shown: "99.1 °F",
     systolic: /^Systolic/,
     diastolic: /^Diastolic/,
-    save: "Save Reading",
+    add: "Add a reading",
+    save: "Save reading",
     stage2: "Stage 2",
     lowGradeFever: "Low-grade Fever",
     export: "Export",
@@ -22,9 +24,10 @@ const words = {
   "pt-BR": {
     unit: "C",
     shown: "37.3 °C",
-    systolic: /^Pressão Sistólica/,
-    diastolic: /^Pressão Diastólica/,
-    save: "Salvar Medição",
+    systolic: /^Sistólica/,
+    diastolic: /^Diastólica/,
+    add: "Adicionar medição",
+    save: "Salvar medição",
     stage2: "Estágio 2",
     lowGradeFever: "Febre Baixa",
     export: "Exportar",
@@ -39,7 +42,7 @@ const exportedRows = async (user: UserEvent, labels: { export: string; csv: stri
 describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (locale) => {
   const t = words[locale];
 
-  it("150/45 is Stage 2 in the history, details and export", async () => {
+  it("150/45 is Stage 2 in the history, panel and export", async () => {
     localStorage.setItem("locale", locale);
     fakeSupabase.addReadings("blood_pressure_readings", fakeSupabase.signedIn().id, [
       { systolic_pressure: 150, diastolic_pressure: 45 },
@@ -56,7 +59,7 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
     expect(within(await screen.findByRole("dialog")).getByText(t.stage2)).toBeVisible();
   });
 
-  it("37.28 °C has the category of 37.3 °C in the history, details and export", async () => {
+  it("37.28 °C has the category of 37.3 °C in the history, panel and export", async () => {
     localStorage.setItem("locale", locale);
     localStorage.setItem("temperatureUnit", t.unit);
     fakeSupabase.addReadings("temperature_readings", fakeSupabase.signedIn().id, [
@@ -76,9 +79,10 @@ describe.each(["en", "pt-BR"] as const)("the same category everywhere (%s)", (lo
   it("150/45 is Stage 2 for a guest, beside the note on the low categories", async () => {
     localStorage.setItem("locale", locale);
     const user = renderApp("/pressure");
-    await user.type(await screen.findByLabelText(t.systolic), "150");
-    await user.type(screen.getByLabelText(t.diastolic), "45");
-    await user.click(screen.getByRole("button", { name: t.save }));
+    const panel = await openAdd(user, t.add);
+    await user.type(panel.getByLabelText(t.systolic), "150");
+    await user.type(panel.getByLabelText(t.diastolic), "45");
+    await user.click(panel.getByRole("button", { name: t.save }));
 
     expect(await screen.findByRole("cell", { name: t.stage2 })).toBeVisible();
     expect(screen.getByText(t.lowCategories)).toBeVisible();

@@ -2,6 +2,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fakeSupabase } from "./support/fakeSupabase";
 import { findReading, queryReading } from "./support/history";
+import { openAdd, panelIsClosed } from "./support/panel";
 import { renderApp, renderPublished } from "./support/renderApp";
 import { goTo } from "./support/router";
 
@@ -79,7 +80,8 @@ describe("signed out", () => {
   it("a guest can open the blood pressure page and Settings", async () => {
     const user = renderApp("/");
     await user.click(await screen.findByRole("link", { name: "Pressure" }));
-    expect(await screen.findByLabelText(/^Systolic/)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Blood pressure" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add a reading" })).toBeEnabled();
     expect(screen.queryByRole("link", { name: "Compare" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Settings" }));
@@ -137,8 +139,10 @@ describe("the frame", () => {
   });
 
   it("the old address /measure still lets a guest record", async () => {
-    renderApp("/measure");
-    expect(await screen.findByLabelText(/^Systolic/)).toBeVisible();
+    const user = renderApp("/measure");
+    expect((await openAdd(user)).getByLabelText(/^Systolic/)).toBeVisible();
+    await user.keyboard("{Escape}");
+    await panelIsClosed();
     act(() => goTo("/"));
     expect(await screen.findByLabelText("Email")).toBeVisible();
   });

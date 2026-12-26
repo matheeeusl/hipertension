@@ -138,6 +138,7 @@ class Query implements PromiseLike<Result> {
   private counts = false;
   private returnsRows = false;
   private expectsOne = false;
+  private signal?: AbortSignal;
 
   constructor(private table: TableName) {}
 
@@ -175,6 +176,11 @@ class Query implements PromiseLike<Result> {
     return this;
   }
 
+  abortSignal(signal: AbortSignal) {
+    this.signal = signal;
+    return this;
+  }
+
   /** Both ends are included. */
   range(from: number, to: number) {
     this.from = from;
@@ -197,6 +203,9 @@ class Query implements PromiseLike<Result> {
   }
 
   private run(): Result {
+    if (this.signal?.aborted) {
+      return { data: null, error: { message: "AbortError: signal is aborted", code: "" } };
+    }
     const call = `${this.table}:${this.operation}`;
     const next = mishaps.findIndex((mishap) => mishap.call === call);
     const mishap = next === -1 ? undefined : mishaps.splice(next, 1)[0].kind;
@@ -368,6 +377,11 @@ export const fakeSupabase = {
   /** Leave signing in unanswered until the returned function is called. */
   holdSignIn() {
     return holdCall("sign in");
+  },
+
+  /** End the session from outside the screen, or before it opens. */
+  signOut() {
+    setSession("SIGNED_OUT", null);
   },
 
   /** Change the session from outside the screen, as another tab or an emailed link would. */

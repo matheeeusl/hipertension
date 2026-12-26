@@ -1,7 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeSupabase } from "./support/fakeSupabase";
 import { findReading } from "./support/history";
+import { fill, openAdd, openReading, panelIsClosed } from "./support/panel";
 import { renderApp } from "./support/renderApp";
 
 let userId: string;
@@ -10,17 +11,10 @@ beforeEach(() => {
   userId = fakeSupabase.signedIn().id;
 });
 
-type User = ReturnType<typeof renderApp>;
-
-const openEdit = async (user: User, shown: string) => {
-  await user.click(await findReading(shown));
-  await user.click(await screen.findByRole("button", { name: "Edit" }));
-  return within(screen.getByRole("dialog"));
-};
-
-const replace = async (user: User, field: HTMLElement, text: string) => {
-  await user.clear(field);
-  await user.type(field, text);
+const discard = async (user: ReturnType<typeof renderApp>) => {
+  await user.keyboard("{Escape}");
+  await user.click(await screen.findByRole("button", { name: "Discard" }));
+  await panelIsClosed();
 };
 
 describe("temperature", () => {
@@ -31,18 +25,17 @@ describe("temperature", () => {
     localStorage.setItem("temperatureUnit", locale === "en" ? "F" : "C");
     const words =
       locale === "en"
-        ? { shown: "99.1 °F", edit: "Edit", notes: /^Notes/, save: "Save" }
-        : { shown: "37.3 °C", edit: "Editar", notes: /^Observações/, save: "Salvar" };
+        ? { shown: "99.1 °F", notes: /^Notes/, save: "Save changes" }
+        : { shown: "37.3 °C", notes: /^Observações/, save: "Salvar alterações" };
     fakeSupabase.addReadings("temperature_readings", userId, [{ temperature: 37.28 }]);
     const user = renderApp("/temperature");
-    await user.click(await findReading(words.shown));
-    await user.click(await screen.findByRole("button", { name: words.edit }));
-    const dialog = within(screen.getByRole("dialog"));
+    const panel = await openReading(user, words.shown);
 
-    await user.type(dialog.getByLabelText(words.notes), "after lunch");
-    await user.click(dialog.getByRole("button", { name: words.save }));
+    await user.type(panel.getByLabelText(words.notes), "after lunch");
+    await user.click(panel.getByRole("button", { name: words.save }));
 
-    expect(await dialog.findByText("after lunch")).toBeVisible();
+    await panelIsClosed();
+    expect(await findReading("after lunch")).toBeVisible();
     expect(fakeSupabase.readings("temperature_readings")).toMatchObject([
       { temperature: 37.28, notes: "after lunch" },
     ]);
@@ -50,11 +43,13 @@ describe("temperature", () => {
 
   it("shows a °F entry with the same value when it is reopened", async () => {
     const user = renderApp("/temperature");
-    await user.type(await screen.findByLabelText("Temperature (°F)"), "100,3");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    const adding = await openAdd(user);
+    await user.type(adding.getByLabelText("Temperature (°F)"), "100,3");
+    await user.click(adding.getByRole("button", { name: "Save reading" }));
+    await panelIsClosed();
 
-    const dialog = await openEdit(user, "100.3 °F");
-    expect(dialog.getByLabelText("Temperature (°F)")).toHaveValue("100.3");
+    const panel = await openReading(user, "100.3 °F");
+    expect(panel.getByLabelText("Temperature (°F)")).toHaveValue("100.3");
   });
 
   it("refuses the same value when adding and when editing", async () => {
@@ -62,26 +57,29 @@ describe("temperature", () => {
     const user = renderApp("/temperature");
     const message = "Temperature must be between 93.2 and 107.6 °F";
 
-    await user.type(await screen.findByLabelText("Temperature (°F)"), "108");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(message)).toBeVisible();
+    const adding = await openAdd(user);
+    await user.type(adding.getByLabelText("Temperature (°F)"), "108");
+    await user.click(adding.getByRole("button", { name: "Save reading" }));
+    expect(adding.getByText(message)).toBeVisible();
+    await discard(user);
 
-    const dialog = await openEdit(user, "98.6 °F");
-    await replace(user, dialog.getByLabelText("Temperature (°F)"), "108");
-    await user.click(dialog.getByRole("button", { name: "Save" }));
-    expect(await dialog.findByText(message)).toBeVisible();
+    const panel = await openReading(user, "98.6 °F");
+    await fill(user, panel.getByLabelText("Temperature (°F)"), "108");
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
+    expect(await panel.findByText(message)).toBeVisible();
     expect(fakeSupabase.readings("temperature_readings")).toMatchObject([{ temperature: 37 }]);
   });
 
   it("lets the notes of an old out-of-range reading be edited", async () => {
     fakeSupabase.addReadings("temperature_readings", userId, [{ temperature: 42.4 }]);
     const user = renderApp("/temperature");
-    const dialog = await openEdit(user, "108.3 °F");
+    const panel = await openReading(user, "108.3 °F");
 
-    await user.type(dialog.getByLabelText(/^Notes/), "typo");
-    await user.click(dialog.getByRole("button", { name: "Save" }));
+    await user.type(panel.getByLabelText(/^Notes/), "typo");
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
 
-    expect(await dialog.findByText("typo")).toBeVisible();
+    await panelIsClosed();
+    expect(await findReading("typo")).toBeVisible();
     expect(fakeSupabase.readings("temperature_readings")).toMatchObject([
       { temperature: 42.4, notes: "typo" },
     ]);
@@ -91,14 +89,17 @@ describe("temperature", () => {
 describe("weight", () => {
   it("accepts a decimal comma when adding and when editing", async () => {
     const user = renderApp("/weight");
-    await user.type(await screen.findByLabelText("Weight (kg)"), "70,55");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    const adding = await openAdd(user);
+    await user.type(adding.getByLabelText("Weight (kg)"), "70,55");
+    await user.click(adding.getByRole("button", { name: "Save reading" }));
+    await panelIsClosed();
 
-    const dialog = await openEdit(user, "70.55 kg");
-    await replace(user, dialog.getByLabelText("Weight (kg)"), "71,2");
-    await user.click(dialog.getByRole("button", { name: "Save" }));
+    const panel = await openReading(user, "70.55 kg");
+    await fill(user, panel.getByLabelText("Weight (kg)"), "71,2");
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
 
-    expect(await dialog.findByText("71.20 kg")).toBeVisible();
+    await panelIsClosed();
+    expect(await findReading("71.20 kg")).toBeVisible();
     expect(fakeSupabase.readings("weight_readings")).toMatchObject([{ weight: 71.2 }]);
   });
 
@@ -107,14 +108,16 @@ describe("weight", () => {
     const user = renderApp("/weight");
     const message = "Weight must be a number with up to 2 decimals";
 
-    await user.type(await screen.findByLabelText("Weight (kg)"), "70.555");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(message)).toBeVisible();
+    const adding = await openAdd(user);
+    await user.type(adding.getByLabelText("Weight (kg)"), "70.555");
+    await user.click(adding.getByRole("button", { name: "Save reading" }));
+    expect(adding.getByText(message)).toBeVisible();
+    await discard(user);
 
-    const dialog = await openEdit(user, "70.00 kg");
-    await replace(user, dialog.getByLabelText("Weight (kg)"), "70.555");
-    await user.click(dialog.getByRole("button", { name: "Save" }));
-    expect(await dialog.findByText(message)).toBeVisible();
+    const panel = await openReading(user, "70.00 kg");
+    await fill(user, panel.getByLabelText("Weight (kg)"), "70.555");
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
+    expect(await panel.findByText(message)).toBeVisible();
     expect(fakeSupabase.readings("weight_readings")).toMatchObject([{ weight: 70 }]);
   });
 });
@@ -122,19 +125,22 @@ describe("weight", () => {
 describe("notes", () => {
   it("keep up to 240 characters when adding and when editing", async () => {
     const user = renderApp("/weight");
-    await user.type(await screen.findByLabelText("Weight (kg)"), "70");
-    await user.click(screen.getByLabelText(/^Notes/));
+    const adding = await openAdd(user);
+    await user.type(adding.getByLabelText("Weight (kg)"), "70");
+    await user.click(adding.getByLabelText(/^Notes/));
     await user.paste("a".repeat(241));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(adding.getByRole("button", { name: "Save reading" }));
+    await panelIsClosed();
 
-    const dialog = await openEdit(user, "70.00 kg");
+    const panel = await openReading(user, "70.00 kg");
     expect(fakeSupabase.readings("weight_readings")).toMatchObject([{ notes: "a".repeat(240) }]);
-    await user.clear(dialog.getByLabelText(/^Notes/));
-    await user.click(dialog.getByLabelText(/^Notes/));
+    await user.clear(panel.getByLabelText(/^Notes/));
+    await user.click(panel.getByLabelText(/^Notes/));
     await user.paste("b".repeat(241));
-    await user.click(dialog.getByRole("button", { name: "Save" }));
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
 
-    expect(await dialog.findByText("b".repeat(240))).toBeVisible();
+    await panelIsClosed();
+    expect(await findReading("b".repeat(240))).toBeVisible();
     expect(fakeSupabase.readings("weight_readings")).toMatchObject([{ notes: "b".repeat(240) }]);
   });
 });
@@ -145,23 +151,23 @@ describe("blood pressure", () => {
       { systolic_pressure: 120, diastolic_pressure: 75 },
     ]);
     const user = renderApp("/pressure");
-    const fill = async (form: Pick<typeof screen, "getByLabelText" | "getByRole">) => {
-      await replace(user, form.getByLabelText(/^Systolic/), "120.5");
-      await replace(user, form.getByLabelText(/^Diastolic/), "39");
-      await user.click(form.getByRole("button", { name: "Save Reading" }));
-    };
     const messages = [
       "Systolic pressure must be a whole number",
       "Diastolic pressure must be between 40 and 200 mmHg",
     ];
 
     await findReading("120/75 mmHg");
-    await fill(screen);
-    for (const message of messages) expect(await screen.findByText(message)).toBeVisible();
-
-    const dialog = await openEdit(user, "120/75 mmHg");
-    await fill(dialog);
-    for (const message of messages) expect(await dialog.findByText(message)).toBeVisible();
+    for (const [open, save] of [
+      [() => openAdd(user), "Save reading"],
+      [() => openReading(user, "120/75 mmHg"), "Save changes"],
+    ] as const) {
+      const panel = await open();
+      await fill(user, panel.getByLabelText(/^Systolic/), "120.5");
+      await fill(user, panel.getByLabelText(/^Diastolic/), "39");
+      await user.click(panel.getByRole("button", { name: save }));
+      for (const message of messages) expect(panel.getByText(message)).toBeVisible();
+      await discard(user);
+    }
     expect(fakeSupabase.readings("blood_pressure_readings")).toMatchObject([
       { systolic_pressure: 120, diastolic_pressure: 75 },
     ]);
