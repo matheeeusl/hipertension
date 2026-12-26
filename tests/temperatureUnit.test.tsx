@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { exportedFile } from "./support/exports";
 import { fakeSupabase } from "./support/fakeSupabase";
 import { findReading } from "./support/history";
+import { openAdd, openReading, panelIsClosed } from "./support/panel";
 import { renderApp } from "./support/renderApp";
 
 const words = {
-  en: { field: "Temperature", settings: "Settings", page: "Temp", edit: "Edit", save: "Save", export: "Export", csv: "Export as CSV" },
-  "pt-BR": { field: "Temperatura", settings: "Configurações", page: "Temp.", edit: "Editar", save: "Salvar", export: "Exportar", csv: "Exportar como CSV" },
+  en: { field: "Temperature", settings: "Settings", page: "Temp", add: "Add a reading", close: "Close", save: "Save reading", export: "Export", csv: "Export as CSV" },
+  "pt-BR": { field: "Temperatura", settings: "Configurações", page: "Temp.", add: "Adicionar medição", close: "Fechar", save: "Salvar medição", export: "Exportar", csv: "Exportar como CSV" },
 };
 
 beforeEach(() => {
@@ -28,7 +29,10 @@ describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) =>
     const chart = async () => within((await screen.findByRole("slider")).parentElement!);
 
     expect(await findReading("37.0 °C")).toBeVisible();
-    expect(screen.getByLabelText(`${t.field} (°C)`)).toBeVisible();
+    const before = await openAdd(user, t.add);
+    expect(before.getByLabelText(`${t.field} (°C)`)).toBeVisible();
+    await user.click(before.getByRole("button", { name: t.close }));
+    await panelIsClosed();
     expect((await chart()).getByText("°C")).toBeInTheDocument();
     expect((await chart()).getByText("37.5")).toBeInTheDocument();
 
@@ -36,7 +40,7 @@ describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) =>
     await user.click(await screen.findByRole("radio", { name: "°F" }));
     await user.click(screen.getByRole("link", { name: t.page }));
 
-    const row = await findReading("98.6 °F");
+    expect(await findReading("98.6 °F")).toBeVisible();
     expect(screen.queryByText(/°C/)).not.toBeInTheDocument();
     expect((await chart()).getByText("°F")).toBeInTheDocument();
     expect((await chart()).getByText("99.0")).toBeInTheDocument();
@@ -44,13 +48,14 @@ describe.each(["en", "pt-BR"] as const)("the temperature unit (%s)", (locale) =>
     expect(text).toContain("(°F)");
     expect(text).toContain("98.6");
 
-    await user.type(screen.getByLabelText(`${t.field} (°F)`), "100,4");
-    await user.click(screen.getByRole("button", { name: t.save }));
+    const adding = await openAdd(user, t.add);
+    await user.type(adding.getByLabelText(`${t.field} (°F)`), "100,4");
+    await user.click(adding.getByRole("button", { name: t.save }));
+    await panelIsClosed();
     expect(await findReading("100.4 °F")).toBeVisible();
     expect(fakeSupabase.readings("temperature_readings").map((r) => r.temperature)).toContain(38);
 
-    await user.click(row);
-    await user.click(await screen.findByRole("button", { name: t.edit }));
-    expect(within(screen.getByRole("dialog")).getByLabelText(`${t.field} (°F)`)).toHaveValue("98.6");
+    const editing = await openReading(user, "98.6 °F");
+    expect(editing.getByLabelText(`${t.field} (°F)`)).toHaveValue("98.6");
   });
 });

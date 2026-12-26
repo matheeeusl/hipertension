@@ -24,14 +24,8 @@ const Layout = ({ type, children }: { type: MeasurementType; children: ReactNode
 
 interface BodyProps {
   type: MeasurementType;
-  /** The earlier form for adding a reading. It stays usable whatever happens to the readings. */
-  form: ReactNode;
   /** All readings of the type, newest first. */
   readings: Reading[];
-  /** Rejects if the reading may still be there. */
-  onDelete: (id: string) => Promise<void> | void;
-  /** Whether these are account readings, which can be edited. */
-  editable?: boolean;
   isLoading?: boolean;
   failed?: boolean;
   retry?: () => void;
@@ -40,10 +34,7 @@ interface BodyProps {
 /** The latest reading and the history of one type. Knows nothing about where the readings come from. */
 export const TypePageBody = ({
   type,
-  form,
   readings,
-  onDelete,
-  editable,
   isLoading = false,
   failed = false,
   retry = () => {},
@@ -52,42 +43,31 @@ export const TypePageBody = ({
     <PageState loading={isLoading} failed={failed} retry={retry} placeholder={<LatestPlaceholder />}>
       <LatestReading type={type} readings={readings} />
     </PageState>
-    {form}
     {isLoading && (
       <div aria-hidden>
         <ReadingsPlaceholder />
       </div>
     )}
-    {readings.length > 0 && (
-      <ReadingHistory type={type} readings={readings} onDelete={onDelete} editable={editable} />
-    )}
+    {readings.length > 0 && <ReadingHistory type={type} readings={readings} />}
     {type === "bloodPressure" && <BPCitationFooter />}
   </>
 );
 
-const AccountReadings = ({ type, form }: Pick<BodyProps, "type" | "form">) => {
-  const { readings, remove, isLoading, failed, retry } = useAccountReadings(type);
-  return (
-    <TypePageBody
-      {...{ type, form, readings, isLoading, failed, retry }}
-      onDelete={remove}
-      editable
-    />
-  );
-};
+const AccountReadings = ({ type }: { type: MeasurementType }) => (
+  <TypePageBody type={type} {...useAccountReadings(type)} />
+);
 
 interface Props {
   type: MeasurementType;
-  form: ReactNode;
   /** What guests see. Without it, they go to the sign-in page. */
   guest?: ReactNode;
 }
 
 /** The page of one measurement type. */
-export const TypePage = ({ type, form, guest }: Props) => (
+export const TypePage = ({ type, guest }: Props) => (
   <SignInGate placeholder={<PagePlaceholder />} guest={guest && <Layout type={type}>{guest}</Layout>}>
     <Layout type={type}>
-      <AccountReadings type={type} form={form} />
+      <AccountReadings type={type} />
     </Layout>
   </SignInGate>
 );

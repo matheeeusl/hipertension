@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useSaveExistingReading } from "@/api/accountReadings";
 import { useAuth } from "@/hooks/useAuth";
 import { BloodPressure } from "@/interfaces/BloodPressure";
-import type { ReadingInput } from "@/interfaces/Reading";
+import type { ReadingChanges, ReadingDestination } from "@/interfaces/Reading";
 
 /**
  * Guest readings, from the first save to the move to an account. They live in
@@ -57,27 +57,40 @@ const storeReadings = (readings: BloodPressure[]) =>
 const removeReading = (id: string) =>
   storeReadings(storedReadings().filter((reading) => reading.id !== id));
 
-/** `crypto.randomUUID` is missing on plain http, such as a phone opening the dev server by IP address. */
-const newId = (): string => {
-  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
-  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
-};
+/** Newest first, whatever order they were recorded in. */
+const inOrder = (readings: BloodPressure[]) =>
+  readings.sort((a, b) => Date.parse(b.recorded_at) - Date.parse(a.recorded_at));
 
-const addReading = async (input: ReadingInput<"bloodPressure">) => {
-  const now = new Date().toISOString();
-  const reading: BloodPressure = {
-    ...input,
-    id: newId(),
-    user_id: "local",
-    recorded_at: input.recorded_at ?? now,
-    created_at: now,
-    updated_at: now,
-  };
-  storeReadings([reading, ...storedReadings()]);
+const cleanNotes = ({ notes, ...rest }: ReadingChanges): ReadingChanges =>
+  notes === undefined ? rest : { ...rest, notes: notes?.trim() ? notes : null };
+
+/** The way for a guest to record and change readings: in this tab, blood pressure only. */
+export const guestDestination: ReadingDestination = {
+  place: "tab",
+  types: ["bloodPressure"],
+  add: async (_type, id, input) => {
+    const now = new Date().toISOString();
+    const reading = {
+      recorded_at: now,
+      ...cleanNotes(input),
+      id,
+      user_id: "local",
+      created_at: now,
+      updated_at: now,
+    } as BloodPressure;
+    storeReadings(inOrder([reading, ...storedReadings().filter((other) => other.id !== id)]));
+  },
+  edit: async (_type, id, changes) =>
+    storeReadings(
+      inOrder(
+        storedReadings().map((reading) =>
+          reading.id === id
+            ? { ...reading, ...cleanNotes(changes), updated_at: new Date().toISOString() }
+            : reading,
+        ),
+      ),
+    ),
+  remove: async (_type, id) => removeReading(id),
 };
 
 const useStoredReadings = () => useSyncExternalStore(subscribe, storedReadings, () => NONE);
@@ -85,7 +98,6 @@ const useStoredReadings = () => useSyncExternalStore(subscribe, storedReadings, 
 /** The readings in this tab, for the screen where a guest records them. */
 export const useGuestReadings = () => ({
   readings: useStoredReadings(),
-  addReading,
   deleteReading: removeReading,
 });
 

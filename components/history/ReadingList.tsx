@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { CategoryLabel } from "@/components/shared/CategoryLabel";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -32,6 +32,7 @@ const Row = ({ type, reading, onOpen }: RowProps) => {
   return (
     <button
       type="button"
+      data-reading={reading.id}
       onClick={onOpen}
       className="grid w-full scroll-mt-28 grid-cols-[3.25rem_1fr_auto] items-baseline gap-x-2 py-3 text-left -outline-offset-2 hover:bg-card"
     >
@@ -58,16 +59,26 @@ interface Props {
   type: MeasurementType;
   /** What to list, newest first. */
   readings: Reading[];
-  onOpen: (id: string) => void;
+  onOpen: (reading: Reading) => void;
+  ref?: Ref<ReadingListHandle>;
+}
+
+export interface ReadingListHandle {
+  /** The button of a reading, if it is on screen. */
+  find: (id: string) => HTMLElement | null | undefined;
 }
 
 /** Readings under the day they were taken, with the gaps between days. */
-export const ReadingList = ({ type, readings, onOpen }: Props) => {
+export const ReadingList = ({ type, readings, onOpen, ref }: Props) => {
   const { t, locale } = useLocale();
   const today = useToday();
   const [limit, setLimit] = useState(STEP);
   const list = useRef<HTMLDivElement>(null);
   const firstAdded = useRef<number>(undefined);
+
+  useImperativeHandle(ref, () => ({
+    find: (id) => list.current?.querySelector<HTMLElement>(`[data-reading="${CSS.escape(id)}"]`),
+  }));
 
   // Continue at the first added reading: the button moves down, or goes away.
   useEffect(() => {
@@ -93,7 +104,7 @@ export const ReadingList = ({ type, readings, onOpen }: Props) => {
             <ul className="divide-y">
               {onThatDay.map((reading) => (
                 <li key={reading.id}>
-                  <Row type={type} reading={reading} onOpen={() => onOpen(reading.id)} />
+                  <Row type={type} reading={reading} onOpen={() => onOpen(reading)} />
                 </li>
               ))}
             </ul>

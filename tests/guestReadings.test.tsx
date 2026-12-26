@@ -2,6 +2,7 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase } from "./support/fakeSupabase";
 import { findReading } from "./support/history";
+import { openAdd } from "./support/panel";
 import { renderApp } from "./support/renderApp";
 import { goTo } from "./support/router";
 
@@ -10,13 +11,11 @@ type User = ReturnType<typeof renderApp>;
 const TABLE = "blood_pressure_readings";
 
 const record = async (user: User, systolic: number, diastolic: number, notes?: string) => {
-  // The form empties itself after saving, but user-event still remembers the old text.
-  await user.clear(await screen.findByLabelText("Systolic Pressure (Upper)"));
-  await user.clear(screen.getByLabelText("Diastolic Pressure (Lower)"));
-  await user.type(screen.getByLabelText("Systolic Pressure (Upper)"), String(systolic));
-  await user.type(screen.getByLabelText("Diastolic Pressure (Lower)"), String(diastolic));
-  if (notes) await user.type(screen.getByLabelText("Notes (optional)"), notes);
-  await user.click(screen.getByRole("button", { name: "Save Reading" }));
+  const panel = await openAdd(user);
+  await user.type(panel.getByLabelText("Systolic (upper)"), String(systolic));
+  await user.type(panel.getByLabelText("Diastolic (lower)"), String(diastolic));
+  if (notes) await user.type(panel.getByLabelText("Notes (optional)"), notes);
+  await user.click(panel.getByRole("button", { name: "Save reading" }));
   await screen.findByRole("cell", { name: String(systolic) });
 };
 
@@ -229,7 +228,7 @@ describe("guest readings after signing in", () => {
     expect(fakeSupabase.readings(TABLE)).toMatchObject([{ systolic_pressure: 131, notes: "edited" }]);
     await signOut(user);
     act(() => goTo("/pressure"));
-    await screen.findByLabelText("Systolic Pressure (Upper)");
+    await screen.findByText("No blood pressure readings yet");
     expect(screen.queryByRole("cell", { name: "131" })).not.toBeInTheDocument();
   });
 

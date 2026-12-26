@@ -66,3 +66,12 @@ export const formatTime = (at: string): string => format(new Date(at), "HH:mm");
 /** Exactly when: "15 March, 07:30", with the year unless it is this one. */
 export const formatMoment = (at: number, today: number, locale: Locale): string =>
   `${formatDay(new Date(at), today, locale, false)}, ${format(at, "HH:mm")}`;
+
+/** A time as a `datetime-local` field holds it: local, and without seconds. */
+export const toTimeField = (at: Date): string => format(at, "yyyy-MM-dd'T'HH:mm");
+
+/** The time in such a field, or undefined if it is empty or half typed, such as the year 0026. */
+export const fromTimeField = (text: string): Date | undefined => {
+  const at = new Date(text);
+  return at.getFullYear() >= 1900 ? at : undefined;
+};

@@ -79,8 +79,8 @@ export const connectionFetch: typeof fetch = (input, init) => {
   const url = input instanceof Request ? input.url : String(input);
   if (url.includes("grant_type=refresh_token")) return renewSession(input, init);
 
-  // A change to a reading gets no limit: giving up on it would say "not saved"
-  // about something that may well be saved.
+  // Changes to readings have their own limit, in api/accountReadings.ts, because
+  // giving up on one needs care: it may be saved all the same.
   const canGiveUp = url.includes("/auth/v1/") || (init?.method ?? "GET") === "GET";
   return fetch(input, canGiveUp ? { ...init, signal: timeLimit(REQUEST_LIMIT) } : init);
 };

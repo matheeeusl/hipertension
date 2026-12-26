@@ -1,23 +1,52 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
+
+/** How long a list may take to settle after a dialog changed it, in milliseconds. */
+const SETTLING = 2_000;
+
+/** Whether nothing has the focus, as after what had it was removed or moved. */
+const isLost = () => !document.activeElement || document.activeElement === document.body;
 
 /**
  * After a dialog closes, puts the keyboard back where it was when it opened.
- * Radix does this only for dialogs with their own trigger. `fallback` is for when
- * that place is gone, because the dialog was used to delete it.
+ * Radix does this only for dialogs with their own trigger. `find` is for when that
+ * place is gone, because the dialog was used to delete or move what was there. The
+ * place can also go a moment later, when the change reaches the list, so this
+ * looks again until the person does something.
  */
-export const useFocusReturn = (open: boolean, fallback?: RefObject<HTMLElement | null>) => {
+export const useFocusReturn = (open: boolean, find?: () => HTMLElement | null | undefined) => {
+  const latestFind = useRef(find);
+  useLayoutEffect(() => {
+    latestFind.current = find;
+  });
+
   // A layout effect, to look before the dialog moves the focus into itself.
   useLayoutEffect(() => {
     if (!open) return;
     const opener = document.activeElement;
+    const place = () =>
+      opener instanceof HTMLElement && opener.isConnected && opener !== document.body
+        ? opener
+        : latestFind.current?.();
+
     return () => {
       // Afterwards, because the dialog holds on to the focus until it has closed.
       setTimeout(() => {
-        // The fallback as it is by then: what the dialog deleted may have taken others with it.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        const target = opener?.isConnected ? opener : fallback?.current;
-        if (target instanceof HTMLElement) target.focus();
+        place()?.focus();
+
+        const observer = new MutationObserver(() => {
+          if (isLost()) place()?.focus();
+        });
+        const stop = () => {
+          observer.disconnect();
+          clearTimeout(limit);
+          window.removeEventListener("pointerdown", stop, true);
+          window.removeEventListener("keydown", stop, true);
+        };
+        const limit = setTimeout(stop, SETTLING);
+        observer.observe(document.body, { childList: true, subtree: true });
+        window.addEventListener("pointerdown", stop, true);
+        window.addEventListener("keydown", stop, true);
       });
     };
-  }, [open, fallback]);
+  }, [open]);
 };

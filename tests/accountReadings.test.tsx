@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase, type TableName } from "./support/fakeSupabase";
 import { findReading, queryReading } from "./support/history";
+import { fill, openAdd, openReading, panelIsClosed } from "./support/panel";
 import { renderApp } from "./support/renderApp";
 
 let userId: string;
@@ -17,7 +18,6 @@ interface Example {
   name: string;
   table: TableName;
   path: "/pressure" | "/weight" | "/temperature";
-  save: string;
   /** What to type to add a reading, how the list shows it, and what is saved. */
   typed: [label: RegExp, text: string][];
   shown: string;
@@ -27,9 +27,7 @@ interface Example {
   editedTo: string;
   edited: Record<string, number>;
   /** In Portuguese. */
-  pt: { save: string; labels: RegExp[]; shown: string };
-  messages: { add: string; edit: string };
-  ptMessages: { add: string; edit: string };
+  pt: { labels: RegExp[]; shown: string };
 }
 
 const examples: Example[] = [
@@ -37,7 +35,6 @@ const examples: Example[] = [
     name: "blood pressure",
     table: "blood_pressure_readings",
     path: "/pressure",
-    save: "Save Reading",
     typed: [
       [/^Systolic/, "118"],
       [/^Diastolic/, "76"],
@@ -47,39 +44,31 @@ const examples: Example[] = [
     retyped: "125",
     editedTo: "125/76 mmHg",
     edited: { systolic_pressure: 125, diastolic_pressure: 76 },
-    pt: { save: "Salvar Medição", labels: [/sistólica/i, /diastólica/i], shown: "118/76 mmHg" },
-    messages: { add: "Failed to save reading", edit: "Failed to update reading" },
-    ptMessages: { add: "Falha ao salvar medição", edit: "Falha ao atualizar medição" },
+    pt: { labels: [/sistólica/i, /diastólica/i], shown: "118/76 mmHg" },
   },
   {
     name: "weight",
     table: "weight_readings",
     path: "/weight",
-    save: "Save",
     typed: [[/^Weight \(kg\)/, "70.5"]],
     shown: "70.50 kg",
     saved: { weight: 70.5 },
     retyped: "71.25",
     editedTo: "71.25 kg",
     edited: { weight: 71.25 },
-    pt: { save: "Salvar", labels: [/^Peso \(kg\)/], shown: "70.50 kg" },
-    messages: { add: "Failed to save weight", edit: "Failed to update reading" },
-    ptMessages: { add: "Falha ao salvar peso", edit: "Falha ao atualizar medição" },
+    pt: { labels: [/^Peso \(kg\)/], shown: "70.50 kg" },
   },
   {
     name: "temperature",
     table: "temperature_readings",
     path: "/temperature",
-    save: "Save",
     typed: [[/^Temperature/, "98.6"]],
     shown: "98.6 °F",
     saved: { temperature: 37 },
     retyped: "100.4",
     editedTo: "100.4 °F",
     edited: { temperature: 38 },
-    pt: { save: "Salvar", labels: [/^Temperatura/], shown: "98.6 °F" },
-    messages: { add: "Failed to save temperature", edit: "Failed to update reading" },
-    ptMessages: { add: "Falha ao salvar temperatura", edit: "Falha ao atualizar medição" },
+    pt: { labels: [/^Temperatura/], shown: "98.6 °F" },
   },
 ];
 
@@ -90,17 +79,19 @@ describe.each(examples)("$name readings", (type) => {
   const addOne = (values: Record<string, unknown> = {}) =>
     fakeSupabase.addReadings(type.table, userId, [{ ...type.saved, ...values }]);
 
-  const openEdit = async (user: User, shown = type.shown, edit = "Edit") => {
-    await user.click(await findReading(shown));
-    await user.click(await screen.findByRole("button", { name: edit }));
-    return within(screen.getByRole("dialog"));
+  const addWithPanel = async (user: User) => {
+    const panel = await openAdd(user);
+    for (const [label, text] of type.typed) await user.type(panel.getByLabelText(label), text);
+    await user.click(panel.getByRole("button", { name: "Save reading" }));
+    return panel;
   };
 
   const askToDelete = async (user: User) => {
-    await user.click(await findReading(type.shown));
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    const panel = await openReading(user, type.shown);
+    await user.click(panel.getByRole("button", { name: "Delete reading" }));
     const question = within(await screen.findByRole("alertdialog"));
     await user.click(question.getByRole("button", { name: "Delete" }));
+    return panel;
   };
 
   /** The latest reading in the chart, as a screen reader says it. */
@@ -110,9 +101,10 @@ describe.each(examples)("$name readings", (type) => {
     const before = Date.now();
     const user = open();
 
-    for (const [label, text] of type.typed) await user.type(await screen.findByLabelText(label), text);
-    await user.click(screen.getByRole("button", { name: type.save }));
+    await addWithPanel(user);
 
+    await panelIsClosed();
+    expect(await screen.findByText("Reading added")).toBeInTheDocument();
     expect(await findReading(type.shown)).toBeVisible();
     expect(await inChart()).toMatch(new RegExp(`: ${type.shown}$`));
     const [saved, ...others] = fakeSupabase.readings(type.table);
@@ -126,15 +118,12 @@ describe.each(examples)("$name readings", (type) => {
     const recorded_at = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
     addOne({ recorded_at, notes: "at rest" });
     const user = open();
-    const dialog = await openEdit(user);
+    const panel = await openReading(user, type.shown);
 
-    const field = dialog.getByLabelText(type.typed[0][0]);
-    await user.clear(field);
-    await user.type(field, type.retyped);
-    await user.click(dialog.getByRole("button", { name: type.save }));
+    await fill(user, panel.getByLabelText(type.typed[0][0]), type.retyped);
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
 
-    expect(await dialog.findByRole("button", { name: "Edit" })).toBeVisible();
-    await user.keyboard("{Escape}");
+    await panelIsClosed();
     expect(await findReading(type.editedTo)).toBeVisible();
     expect(await inChart()).toMatch(new RegExp(`: ${type.editedTo}$`));
     expect(fakeSupabase.readings(type.table)).toMatchObject([
@@ -145,13 +134,22 @@ describe.each(examples)("$name readings", (type) => {
   it("removes a note that is cleared", async () => {
     addOne({ notes: "at rest" });
     const user = open();
-    const dialog = await openEdit(user);
+    const panel = await openReading(user, type.shown);
 
-    await user.clear(dialog.getByLabelText(/^Notes/));
-    await user.click(dialog.getByRole("button", { name: type.save }));
+    await user.clear(panel.getByLabelText(/^Notes/));
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(fakeSupabase.readings(type.table)[0].notes).toBeNull());
     await waitFor(() => expect(screen.queryByText("at rest")).not.toBeInTheDocument());
+  });
+
+  it("closes without saving anything when nothing was changed", async () => {
+    addOne({ notes: "at rest" });
+    fakeSupabase.fail(type.table, "update");
+    const user = open();
+    const panel = await openReading(user, type.shown);
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
+    await panelIsClosed();
   });
 
   it("deletes a reading from the list and the chart", async () => {
@@ -161,11 +159,23 @@ describe.each(examples)("$name readings", (type) => {
 
     await askToDelete(user);
 
-    await waitFor(() =>
-      expect(queryReading(type.shown)).not.toBeInTheDocument(),
-    );
+    await panelIsClosed();
+    await waitFor(() => expect(queryReading(type.shown)).not.toBeInTheDocument());
     expect(await screen.findByText(/^No .* readings yet$/)).toBeVisible();
     expect(fakeSupabase.readings(type.table)).toEqual([]);
+  });
+
+  it("keeps a reading when the question is answered with Cancel", async () => {
+    addOne();
+    const user = open();
+    const panel = await openReading(user, type.shown);
+    await user.click(panel.getByRole("button", { name: "Delete reading" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(panel.getByRole("button", { name: "Save changes" })).toBeVisible();
+    expect(fakeSupabase.readings(type.table)).toHaveLength(1);
   });
 
   it("shows a saved reading at once, even if the list can't be loaded again", async () => {
@@ -174,8 +184,7 @@ describe.each(examples)("$name readings", (type) => {
     const answer = fakeSupabase.hold(type.table, "select");
     fakeSupabase.fail(type.table, "select");
 
-    for (const [label, text] of type.typed) await user.type(screen.getByLabelText(label), text);
-    await user.click(screen.getByRole("button", { name: type.save }));
+    await addWithPanel(user);
 
     expect(await findReading(type.shown)).toBeVisible();
     await act(async () => answer());
@@ -192,7 +201,9 @@ describe.each(examples)("$name readings", (type) => {
     // Rather than claiming there is nothing to show.
     expect(screen.queryByText(/^No /)).not.toBeInTheDocument();
     // Recording stays possible.
-    expect(screen.getByLabelText(type.typed[0][0])).toBeVisible();
+    expect((await openAdd(user)).getByLabelText(type.typed[0][0])).toBeVisible();
+    await user.keyboard("{Escape}");
+    await panelIsClosed();
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await findReading(type.shown)).toBeVisible();
@@ -203,25 +214,24 @@ describe.each(examples)("$name readings", (type) => {
     fakeSupabase.fail(type.table, "insert");
     const user = open();
 
-    for (const [label, text] of type.typed) await user.type(await screen.findByLabelText(label), text);
-    await user.click(screen.getByRole("button", { name: type.save }));
+    const panel = await addWithPanel(user);
 
-    expect(await screen.findByText(type.messages.add)).toBeInTheDocument();
-    for (const [label, text] of type.typed) expect(screen.getByLabelText(label)).toHaveValue(text);
+    expect(await panel.findByRole("alert")).toHaveTextContent("couldn't confirm that this was saved");
+    for (const [label, text] of type.typed) expect(panel.getByLabelText(label)).toHaveValue(text);
     expect(fakeSupabase.readings(type.table)).toEqual([]);
   });
 
-  it("keeps the form open when a reading can't be edited", async () => {
+  it("keeps the panel open when a reading can't be edited", async () => {
     addOne();
     fakeSupabase.fail(type.table, "update");
     const user = open();
-    const dialog = await openEdit(user);
+    const panel = await openReading(user, type.shown);
 
-    await user.type(dialog.getByLabelText(/^Notes/), "at rest");
-    await user.click(dialog.getByRole("button", { name: type.save }));
+    await user.type(panel.getByLabelText(/^Notes/), "at rest");
+    await user.click(panel.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByText(type.messages.edit)).toBeInTheDocument();
-    expect(dialog.getByLabelText(/^Notes/)).toHaveValue("at rest");
+    expect(await panel.findByRole("alert")).toHaveTextContent("changes were saved");
+    expect(panel.getByLabelText(/^Notes/)).toHaveValue("at rest");
   });
 
   it("keeps a reading that can't be deleted", async () => {
@@ -229,10 +239,11 @@ describe.each(examples)("$name readings", (type) => {
     fakeSupabase.fail(type.table, "delete");
     const user = open();
 
-    await askToDelete(user);
+    const panel = await askToDelete(user);
 
-    expect(await screen.findByText("Failed to delete reading")).toBeInTheDocument();
+    expect(await panel.findByRole("alert")).toHaveTextContent("this was deleted");
     await user.keyboard("{Escape}");
+    await panelIsClosed();
     expect(await findReading(type.shown)).toBeVisible();
   });
 
@@ -243,16 +254,21 @@ describe.each(examples)("$name readings", (type) => {
     fakeSupabase.fail(type.table, "update");
     const user = open();
 
+    let panel = await openAdd(user, "Adicionar medição");
     for (const [index, label] of type.pt.labels.entries()) {
-      await user.type(await screen.findByLabelText(label), type.typed[index][1]);
+      await user.type(panel.getByLabelText(label), type.typed[index][1]);
     }
-    await user.click(screen.getByRole("button", { name: type.pt.save }));
-    expect(await screen.findByText(type.ptMessages.add)).toBeInTheDocument();
+    await user.click(panel.getByRole("button", { name: "Salvar medição" }));
+    expect(await panel.findByRole("alert")).toHaveTextContent("confirmar se a medição foi salva");
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: "Descartar" }));
+    await panelIsClosed();
 
-    const dialog = await openEdit(user, type.pt.shown, "Editar");
-    await user.click(dialog.getByRole("button", { name: type.pt.save }));
-    expect(await screen.findByText(type.ptMessages.edit)).toBeInTheDocument();
-    expect(screen.queryByText(/failed|could not/i)).not.toBeInTheDocument();
+    panel = await openReading(user, type.pt.shown);
+    await user.type(panel.getByLabelText(/^Observações/), "em repouso");
+    await user.click(panel.getByRole("button", { name: "Salvar alterações" }));
+    expect(await panel.findByRole("alert")).toHaveTextContent("alterações foram salvas");
+    expect(screen.queryByText(/confirm that|could not/i)).not.toBeInTheDocument();
   });
 
   it("never shows the previous person's readings to the next one", async () => {

@@ -17,13 +17,13 @@ A full-stack web application for tracking and visualizing blood pressure, weight
 ## Features
 
 - Email/password authentication with sign up and sign in
-- Record systolic/diastolic readings with optional notes (max 240 characters)
-- Record weight readings (kg) with optional notes — authenticated users only
-- Record body temperature readings (°C / °F) with optional notes — authenticated users only
+- "Add a reading" at the bottom of every screen opens one panel for blood pressure, weight (kg) and temperature (°C / °F), with the time and optional notes (max 240 characters). Guests can add blood pressure only
+- The time starts as now and can be changed, but can't be in the future
+- If saving fails or gets no answer, the panel keeps what was typed. Saving again never adds a reading twice
 - Interactive combined chart (BP + weight + temperature) with periods (last 7, 30 or 90 days, or all)
 - Multi-axis chart with per-series show/hide toggles
 - A page per type: the latest reading as a huge number, with its age, its place on a scale of categories and a comparison with the 30-day average, then a history by day for the last 7, 30 or 90 days or all readings, with a note where days were skipped (2 or more for blood pressure, 7 or more for the others)
-- Tap a reading in the list to see its details, edit it or delete it
+- Tap a reading in the list to edit or delete it in the same panel
 - Full CRUD for blood pressure, weight, and temperature readings
 - BP category classification based on 2017 ACC/AHA guidelines; the two low categories are the app's own
 - Temperature category classification (hypothermia → hyperthermia)
@@ -218,15 +218,14 @@ api/
 components/
   auth/                 # LoginForm, SignInGate (what a page shows until it is known who is signed in)
   graph/                # Combined multi-series chart (Graph, MultiSeriesLineChart, ChartToggleButtons)
-  history/              # History of any type: period, list by day with gaps, "Show more", details and deleting
-  measure/              # BP measure form + local readings list
-  nav/                  # AppFrame (name, tabs, Settings)
+  history/              # History of any type: period, list by day with gaps, "Show more"
+  measure/              # A guest's list of readings, and the offer to move them to an account
+  nav/                  # AppFrame (name, tabs, Settings, Add bar)
+  reading/              # The panel that adds, edits and deletes a reading of any type (ReadingPanel, ReadingPanelProvider, AddBar)
   shared/               # Reusable primitives (ChoiceGroup: one answer out of a few, LanguageChoice, PageState: loading, connection error or content; LoadingSpinner, ErrorAlert, CategoryLabel,
-  |                     #   TypePage, DeleteConfirmDialog, ReadingTableRow (guests), ReadingDialog, …)
-  temperature/          # TemperatureForm, TemperatureDialog
+  |                     #   TypePage, ConfirmDialog, ReadingTableRow (guests), …)
   type/                 # Top of a type page: LatestReading, CategoryScale
   ui/                   # UI primitives (shadcn/ui)
-  weight/               # WeightForm, WeightDialog
   wrapper/              # Redux Provider wrapper
 contexts/
   AuthContext.tsx             # Who is signed in
@@ -236,6 +235,8 @@ hooks/
   useAuth.ts            # Supabase Auth state
   useGuestReadings.ts   # Guest readings: tab storage and the move to an account
   useRememberedChoice.ts  # A setting kept on the device
+  useVisibleArea.ts     # What a phone's keyboard leaves visible
+  usePagePath.ts        # The address of the page
   useToday.ts           # The current day, also when the page stays open overnight
   useFocusReturn.ts     # Puts the keyboard back after a dialog closes
 interfaces/             # TypeScript interfaces (Reading, BloodPressure, Weight, Temperature)
@@ -251,7 +252,7 @@ utils/
   measurementsChart.ts      # Weight & temperature data transformation
   measurementTypes.ts       # Rules of each measurement type: limits, decimals, units, °C ↔ °F conversion, categories and their scales, gap length
   startingLocale.ts         # First-visit language, also used before the first paint
-  readingSchema.ts          # Form checks and messages for values and notes
+  newId.ts                  # Ids for new readings, made before saving so that a retry is recognised
   formatDate.ts             # Locale-aware date formatting (formatDate, formatChartDate)
   readingHistory.ts         # Periods, days, gaps and the 30-day average, by calendar day
   readingExport.tsx         # CSV and PDF exports of any measurement type
@@ -261,6 +262,8 @@ utils/
 ## Validation Rules
 
 The rules live in `utils/measurementTypes.ts` and apply to both adding and editing. Decimals can be typed with a comma or a dot.
+
+The time of a reading can't be in the future when it is saved. Changing something else about a reading leaves its time as it was, to the second.
 
 **Blood Pressure**
 

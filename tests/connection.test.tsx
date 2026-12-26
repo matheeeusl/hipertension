@@ -38,11 +38,21 @@ const breaks =
   async () =>
     json(status, { error_code: code, msg: "Problem" });
 
-/** How the network answers each kind of request. "hangs" gives no answer at all. */
-let network: { auth: Answer | "hangs"; readings: Answer | "hangs" };
+/** How the network answers each kind of request: signing in, loading, changing. "hangs" gives no answer at all. */
+let network: { auth: Answer | "hangs"; readings: Answer | "hangs"; changes: Answer | "hangs" };
+
+/** The body of each change that reached the network. */
+let sent: unknown[];
 
 const send = (url: string, init?: RequestInit) => {
-  const answer = url.includes("/auth/v1/") ? network.auth : network.readings;
+  // Like the browser, which sends nothing that was called off before.
+  if (init?.signal?.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
+  const answer = url.includes("/auth/v1/")
+    ? network.auth
+    : (init?.method ?? "GET") === "GET"
+      ? network.readings
+      : network.changes;
+  if (!url.includes("/auth/v1/") && init?.body) sent.push(JSON.parse(String(init.body)));
   if (answer !== "hangs") return answer();
   return new Promise<Response>((_resolve, reject) => {
     init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
@@ -65,7 +75,8 @@ const returning = ({ expired }: { expired: boolean }) =>
 
 beforeEach(() => {
   vi.useFakeTimers();
-  network = { auth: works, readings: async () => json(200, []) };
+  network = { auth: works, readings: async () => json(200, []), changes: works };
+  sent = [];
   vi.stubGlobal("fetch", (url: string | URL, init?: RequestInit) => send(String(url), init));
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -183,6 +194,57 @@ describe("loading readings", () => {
     act(() => tryAgain().click());
 
     expect(await findReading("70.50 kg")).toBeVisible();
+  });
+});
+
+describe("saving a reading", () => {
+  const fillIn = (weight: string) =>
+    fireEvent.change(screen.getByLabelText("Weight (kg)"), { target: { value: weight } });
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const at = new Date().toISOString();
+  const saved = { user_id: person.id, notes: null, recorded_at: at, created_at: at, updated_at: at };
+
+  it("stops waiting for an answer that never comes, and can be repeated", async () => {
+    returning({ expired: false });
+    network.changes = "hangs";
+    await open("/weight");
+    press("Add a reading");
+    await wait(0.1);
+    fillIn("70.5");
+    press("Save reading");
+    await wait(1);
+    expect(screen.getByRole("button", { name: "Saving..." })).toBeVisible();
+    await wait(15);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("couldn't confirm that this was saved");
+    expect(screen.getByLabelText("Weight (kg)")).toHaveValue("70.5");
+
+    network.changes = async () => json(201, { ...saved, id: "1", weight: 70.5 });
+    press("Save reading");
+    await wait(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(sent).toHaveLength(2);
+    const [[first], [second]] = sent as { id: string }[][];
+    expect(second).toEqual(first);
+    expect(first.id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("doesn't send a save later that it gave up on while the sign-in was being renewed", async () => {
+    returning({ expired: false });
+    await open("/weight");
+    press("Add a reading");
+    await wait(0.1);
+    fillIn("70.5");
+    // Opened long ago: the session has run out and can't be renewed.
+    network.auth = "hangs";
+    await wait(3600);
+    press("Save reading");
+    await wait(16);
+    expect(screen.getByRole("alert")).toHaveTextContent("couldn't confirm that this was saved");
+
+    network.auth = works;
+    await wait(20);
+    expect(sent).toEqual([]);
   });
 });
 
