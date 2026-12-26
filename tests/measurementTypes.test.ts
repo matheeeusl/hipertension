@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   bloodPressureCategory,
+  categoryScale,
   changedValue,
   celsiusToFahrenheit,
+  gapLength,
   temperatureCategory,
+  toDifferenceText,
   toFieldText,
   toStoredValue,
   unitLabel,
@@ -191,4 +194,67 @@ describe("temperature categories", () => {
   ])("follows the value as shown: %d °C is %s", (celsius, category) => {
     expect(temperatureCategory(celsius)).toBe(category);
   });
+});
+
+describe("scales of categories", () => {
+  const steps = (...args: Parameters<typeof categoryScale>) =>
+    categoryScale(...args).steps.map(({ category, from }) => [category, from]);
+
+  it("start each blood pressure category at its first value", () => {
+    expect(steps("systolic_pressure")).toEqual([
+      ["lowSevere", 70],
+      ["low", 80],
+      ["normal", 90],
+      ["elevated", 120],
+      ["stage1", 130],
+      ["stage2", 140],
+      ["crisis", 181],
+    ]);
+    expect(steps("diastolic_pressure")).toEqual([
+      ["lowSevere", 40],
+      ["low", 50],
+      ["normal", 60],
+      ["stage1", 80],
+      ["stage2", 90],
+      ["crisis", 121],
+    ]);
+  });
+
+  it("start each temperature category at its first value in the chosen unit", () => {
+    expect(steps("temperature", "C")).toEqual([
+      ["hypothermia", 34],
+      ["belowNormal", 35],
+      ["normal", 36.1],
+      ["lowGradeFever", 37.3],
+      ["fever", 38.1],
+      ["highFever", 39.1],
+      ["hyperthermia", 40.1],
+    ]);
+    // 100.5 °F is stored as 38.06 °C, which is shown as 38.1 °C: a fever.
+    expect(steps("temperature", "F")).toEqual([
+      ["hypothermia", 93.2],
+      ["belowNormal", 95],
+      ["normal", 96.9],
+      ["lowGradeFever", 99.1],
+      ["fever", 100.5],
+      ["highFever", 102.3],
+      ["hyperthermia", 104.1],
+    ]);
+  });
+});
+
+describe("differences between values", () => {
+  it.each<[ValueField, number, TemperatureUnit, string]>([
+    ["systolic_pressure", 5.5, "C", "6"],
+    ["weight", 1.255, "C", "1.26"],
+    ["temperature", 1, "C", "1.0"],
+    // Without the 32 that only applies to a temperature itself.
+    ["temperature", 1, "F", "1.8"],
+  ])("%s %d (%s) is shown as %s", (field, difference, unit, text) => {
+    expect(toDifferenceText(field, difference, unit)).toBe(text);
+  });
+});
+
+it("a gap is 2 whole days for blood pressure and 7 for the others", () => {
+  expect(gapLength).toEqual({ bloodPressure: 2, weight: 7, temperature: 7 });
 });

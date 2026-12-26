@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/locales";
 import type { TemperatureUnit } from "@/utils/measurementTypes";
@@ -25,8 +25,8 @@ const at = (day: number, hour: number, minute: number) =>
   new Date(2026, 5, day, hour, minute).toISOString();
 
 const menu = {
-  en: { button: "Export", csv: "Export as CSV", pdf: "Export as PDF" },
-  "pt-BR": { button: "Exportar", csv: "Exportar como CSV", pdf: "Exportar como PDF" },
+  en: { button: "Export", csv: "Export as CSV", pdf: "Export as PDF", all: "All" },
+  "pt-BR": { button: "Exportar", csv: "Exportar como CSV", pdf: "Exportar como PDF", all: "Tudo" },
 };
 
 const pages = {
@@ -45,7 +45,7 @@ const openHistory = async (
   localStorage.setItem("temperatureUnit", unit);
   fakeSupabase.addReadings(table, fakeSupabase.signedIn().id, readings);
   const user = renderApp(pages[table]);
-  await screen.findByRole("button", { name: menu[locale].button });
+  await user.click(await screen.findByRole("radio", { name: menu[locale].all }));
   return user;
 };
 
@@ -187,13 +187,12 @@ describe("exported CSV", () => {
         { weight: 72, recorded_at: daysAgo(40) },
       ],
     );
-    await user.click(screen.getAllByRole("button", { name: "Last Week" }).at(-1)!);
-    await user.click(within(screen.getByRole("table")).getByText(/^Weight/));
+    await user.click(screen.getByRole("radio", { name: "7 days" }));
 
     const { name, text } = await exportedFile(user, "Export", "Export as CSV");
 
-    expect(name).toMatch(/^weight-history-last-week-/);
-    expect(text.split("\n").slice(1).map((row) => row.split(",")[2])).toEqual(["71.00", "73.00"]);
+    expect(name).toMatch(/^weight-history-last-7-days-/);
+    expect(text.split("\n").slice(1).map((row) => row.split(",")[2])).toEqual(["73.00", "71.00"]);
   });
 
   it("opens with the right accents in Excel", async () => {

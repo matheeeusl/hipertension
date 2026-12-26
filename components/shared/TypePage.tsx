@@ -3,19 +3,14 @@
 import { ReactNode } from "react";
 import { useAccountReadings } from "@/api/accountReadings";
 import { SignInGate } from "@/components/auth/SignInGate";
-import { Graph } from "@/components/graph/Graph";
+import { ReadingHistory } from "@/components/history/ReadingHistory";
+import { LatestReading } from "@/components/type/LatestReading";
 import { useLocale } from "@/contexts/LocaleContext";
+import type { Reading } from "@/interfaces/Reading";
 import type { MeasurementType } from "@/utils/measurementTypes";
+import { BPCitationFooter } from "./BPCitationFooter";
 import { PageState } from "./PageState";
-import { PagePlaceholder, ReadingsPlaceholder } from "./placeholders";
-
-interface Props {
-  type: MeasurementType;
-  form: ReactNode;
-  history: ReactNode;
-  /** What guests see. Without it, they go to the sign-in page. */
-  guest?: ReactNode;
-}
+import { LatestPlaceholder, PagePlaceholder, ReadingsPlaceholder } from "./placeholders";
 
 const Layout = ({ type, children }: { type: MeasurementType; children: ReactNode }) => {
   const { t } = useLocale();
@@ -27,34 +22,72 @@ const Layout = ({ type, children }: { type: MeasurementType; children: ReactNode
   );
 };
 
-const AccountReadings = ({ type, form, history }: Props) => {
-  const { isLoading, failed, retry } = useAccountReadings(type);
+interface BodyProps {
+  type: MeasurementType;
+  /** The earlier form for adding a reading. It stays usable whatever happens to the readings. */
+  form: ReactNode;
+  /** All readings of the type, newest first. */
+  readings: Reading[];
+  /** Rejects if the reading may still be there. */
+  onDelete: (id: string) => Promise<void> | void;
+  /** Whether these are account readings, which can be edited. */
+  editable?: boolean;
+  isLoading?: boolean;
+  failed?: boolean;
+  retry?: () => void;
+}
+
+/** The latest reading and the history of one type. Knows nothing about where the readings come from. */
+export const TypePageBody = ({
+  type,
+  form,
+  readings,
+  onDelete,
+  editable,
+  isLoading = false,
+  failed = false,
+  retry = () => {},
+}: BodyProps) => (
+  <>
+    <PageState loading={isLoading} failed={failed} retry={retry} placeholder={<LatestPlaceholder />}>
+      <LatestReading type={type} readings={readings} />
+    </PageState>
+    {form}
+    {isLoading && (
+      <div aria-hidden>
+        <ReadingsPlaceholder />
+      </div>
+    )}
+    {readings.length > 0 && (
+      <ReadingHistory type={type} readings={readings} onDelete={onDelete} editable={editable} />
+    )}
+    {type === "bloodPressure" && <BPCitationFooter />}
+  </>
+);
+
+const AccountReadings = ({ type, form }: Pick<BodyProps, "type" | "form">) => {
+  const { readings, remove, isLoading, failed, retry } = useAccountReadings(type);
   return (
-    <>
-      {form}
-      <PageState
-        loading={isLoading}
-        failed={failed}
-        retry={retry}
-        placeholder={<ReadingsPlaceholder />}
-      >
-        <div className="space-y-6">
-          <Graph />
-          {history}
-        </div>
-      </PageState>
-    </>
+    <TypePageBody
+      {...{ type, form, readings, isLoading, failed, retry }}
+      onDelete={remove}
+      editable
+    />
   );
 };
 
-/** The page of one measurement type. Holds the earlier form, chart and history until the new ones exist. */
-export const TypePage = (props: Props) => (
-  <SignInGate
-    placeholder={<PagePlaceholder />}
-    guest={props.guest && <Layout type={props.type}>{props.guest}</Layout>}
-  >
-    <Layout type={props.type}>
-      <AccountReadings {...props} />
+interface Props {
+  type: MeasurementType;
+  form: ReactNode;
+  /** What guests see. Without it, they go to the sign-in page. */
+  guest?: ReactNode;
+}
+
+/** The page of one measurement type. */
+export const TypePage = ({ type, form, guest }: Props) => (
+  <SignInGate placeholder={<PagePlaceholder />} guest={guest && <Layout type={type}>{guest}</Layout>}>
+    <Layout type={type}>
+      <AccountReadings type={type} form={form} />
     </Layout>
   </SignInGate>
 );

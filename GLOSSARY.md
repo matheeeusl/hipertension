@@ -21,5 +21,5 @@ The label that says where a blood pressure or temperature reading falls, such as
 _Avoid_: Status, level, classification
 
 **Gap**:
-A run of days without a reading that is long enough to point out: 2 days for blood pressure, 7 for weight or temperature.
+A run of whole calendar days without a reading, between two readings, that is long enough to point out: 2 days for blood pressure, 7 for weight or temperature. The days since the latest reading are its age, not a gap.
 _Avoid_: Missed streak, missing data

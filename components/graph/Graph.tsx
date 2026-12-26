@@ -13,22 +13,11 @@ import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { FilterButtonGroup } from "@/components/shared/FilterButtonGroup";
 import { MultiSeriesLineChart, MergedChartData } from "./MultiSeriesLineChart";
 import { ChartToggleButtons } from "./ChartToggleButtons";
-import { FilterPeriod } from "@/utils/periodFilter";
+import { DEFAULT_PERIOD, periodStart, type Period } from "@/utils/readingHistory";
 
-const filterDataByPeriod = (data: MergedChartData[], period: FilterPeriod) => {
-  if (period === "all" || data.length === 0) return data;
-
-  const cutoffDate = new Date();
-  cutoffDate.setHours(0, 0, 0, 0);
-
-  switch (period) {
-    case "3days": cutoffDate.setDate(cutoffDate.getDate() - 2); break;
-    case "1week": cutoffDate.setDate(cutoffDate.getDate() - 7); break;
-    case "1month": cutoffDate.setMonth(cutoffDate.getMonth() - 1); break;
-    case "3months": cutoffDate.setMonth(cutoffDate.getMonth() - 3); break;
-  }
-
-  return data.filter((item) => new Date(item.datetime) >= cutoffDate);
+const filterDataByPeriod = (data: MergedChartData[], period: Period) => {
+  const start = periodStart(period, Date.now());
+  return start ? data.filter((item) => new Date(item.datetime) >= start) : data;
 };
 
 const mergeChartData = (
@@ -60,9 +49,11 @@ const mergeChartData = (
 interface GraphProps {
   /** Guest readings, shown instead of the account's. */
   readings?: BloodPressure[];
+  /** The period to show. Without it, the chart has its own choice of periods. */
+  period?: Period;
 }
 
-export const Graph = ({ readings: propReadings }: GraphProps) => {
+export const Graph = ({ readings: propReadings, period }: GraphProps) => {
   const { t, locale } = useLocale();
   const { unit } = useTemperatureUnit();
   const bloodPressure = useAccountReadings("bloodPressure");
@@ -77,7 +68,8 @@ export const Graph = ({ readings: propReadings }: GraphProps) => {
   const hasWeight = isAuthenticated && weightData.length > 0;
   const hasTemperature = isAuthenticated && temperatureData.length > 0;
 
-  const [selectedPeriod, setSelectedPeriod] = useState<FilterPeriod>("1week");
+  const [ownPeriod, setOwnPeriod] = useState<Period>(DEFAULT_PERIOD);
+  const selectedPeriod = period ?? ownPeriod;
   const [showBp, setShowBp] = useState(true);
   const [showWeight, setShowWeight] = useState(true);
   const [showTemperature, setShowTemperature] = useState(true);
@@ -87,7 +79,7 @@ export const Graph = ({ readings: propReadings }: GraphProps) => {
   const activeTemp = hasTemperature && showTemperature;
 
   const filterOptions = useMemo(
-    () => (Object.entries(t.graph.filters) as [FilterPeriod, string][]).map(([value, label]) => ({ value, label })),
+    () => (Object.entries(t.graph.filters) as [Period, string][]).map(([value, label]) => ({ value, label })),
     [t.graph.filters],
   );
 
@@ -132,7 +124,9 @@ export const Graph = ({ readings: propReadings }: GraphProps) => {
       <CardHeader>
         <div className="flex flex-wrap justify-between items-center gap-2">
           <h3 className="text-lg font-semibold">{t.graph.title}</h3>
-          <FilterButtonGroup options={filterOptions} selected={selectedPeriod} onSelect={setSelectedPeriod} />
+          {!period && (
+            <FilterButtonGroup options={filterOptions} selected={ownPeriod} onSelect={setOwnPeriod} />
+          )}
         </div>
         {hasVisibleSeries && chartData.length > 0 && (
           <p className="text-sm text-muted-foreground">

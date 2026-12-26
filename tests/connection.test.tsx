@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { connectionFetch } from "@/utils/connection";
+import { findReading } from "./support/history";
 import { renderApp } from "./support/renderApp";
 import { supabaseClient } from "./support/supabaseClient";
 
@@ -181,7 +182,7 @@ describe("loading readings", () => {
       json(200, [{ id: "1", user_id: person.id, weight: 70.5, notes: null, recorded_at: at, created_at: at, updated_at: at }]);
     act(() => tryAgain().click());
 
-    expect(await screen.findByRole("cell", { name: "70.50 kg" })).toBeVisible();
+    expect(await findReading("70.50 kg")).toBeVisible();
   });
 });
 

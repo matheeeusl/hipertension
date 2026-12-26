@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from "react";
 import { useForm, SubmitHandler, Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { BloodPressure } from "@/interfaces/BloodPressure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,9 +42,11 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   /** Whether it is an account reading, which can be edited. */
   editable?: boolean;
+  /** Asks to delete the reading. Without it there is no Delete button. */
+  onDelete?: () => void;
 }
 
-export const ReadingDialog = ({ reading, open, onOpenChange, editable = false }: Props) => {
+export const ReadingDialog = ({ reading, open, onOpenChange, editable = false, onDelete }: Props) => {
   const [isEditing, setIsEditing] = useState(false);
   const { locale, t } = useLocale();
   const { edit, isSaving } = useAccountReadings("bloodPressure");
@@ -204,6 +206,12 @@ export const ReadingDialog = ({ reading, open, onOpenChange, editable = false }:
                 </p>
               </div>
             </div>
+            {onDelete && (
+              <Button variant="outline" onClick={onDelete} className="text-destructive">
+                <Trash2 aria-hidden />
+                {t.history.deleteButton}
+              </Button>
+            )}
           </>
         )}
       </DialogContent>

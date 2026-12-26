@@ -14,7 +14,7 @@ import {
   type TemperatureUnit,
   type ValueField,
 } from "./measurementTypes";
-import type { FilterPeriod } from "./periodFilter";
+import type { Period } from "./readingHistory";
 
 /**
  * Downloads readings as a file, in one language and with the numbers shown on
@@ -29,7 +29,7 @@ export interface ReadingExport<T extends MeasurementType = MeasurementType> {
   /** The readings of the period, in the order to list them. */
   readings: Reading<T>[];
   /** Names the period. It doesn't filter the readings. */
-  period: FilterPeriod;
+  period: Period;
   /** Only matters for temperature. */
   unit?: TemperatureUnit;
   locale: Locale;

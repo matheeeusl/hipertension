@@ -121,6 +121,50 @@ export const changedValue = <F extends ValueField>(
     ? {}
     : ({ [field]: toStoredValue(field, text, unit) } as Partial<Record<F, number>>);
 
+/**
+ * A difference between two stored values as shown to a person, without a sign.
+ * Not `toFieldText`: 1 °C more is 1.8 °F more, not 33.8.
+ */
+export const toDifferenceText = (
+  field: ValueField,
+  difference: number,
+  unit: TemperatureUnit = "C",
+): string => {
+  const { decimals } = rules[field];
+  const size = Math.abs(isFahrenheit(field, unit) ? (difference * 9) / 5 : difference);
+  // Cuts off what is left over from calculating with binary fractions.
+  return round(Number(size.toFixed(6)), decimals).toFixed(decimals);
+};
+
+/** The values of each type in the order they are shown. The first one stands for the type in comparisons. */
+export const valueFields: Record<MeasurementType, readonly [ValueField, ...ValueField[]]> = {
+  bloodPressure: ["systolic_pressure", "diastolic_pressure"],
+  weight: ["weight"],
+  temperature: ["temperature"],
+};
+
+/** The values of a reading of some type. */
+export type ReadingValues = { [T in MeasurementType]: ValuesOf<T> }[MeasurementType];
+
+/** One value of a reading of the type that `field` belongs to. */
+export const valueOf = (reading: ReadingValues, field: ValueField): number =>
+  (reading as Record<ValueField, number>)[field];
+
+/** All values of a reading as shown, without the unit, such as "118/76". */
+export const valueText = (
+  type: MeasurementType,
+  reading: ReadingValues,
+  unit: TemperatureUnit = "C",
+): string =>
+  valueFields[type].map((field) => toFieldText(field, valueOf(reading, field), unit)).join("/");
+
+/** The fewest whole days without a reading, between two readings, that are pointed out. */
+export const gapLength: Record<MeasurementType, number> = {
+  bloodPressure: 2,
+  weight: 7,
+  temperature: 7,
+};
+
 /** Names a category in no particular language: the words are in the locales. */
 export type BloodPressureCategory =
   | "crisis"
@@ -131,20 +175,6 @@ export type BloodPressureCategory =
   | "low"
   | "normal";
 
-/** Follows the ACC/AHA guideline, except the two low categories, which are the app's own. High wins over low. */
-export const bloodPressureCategory = (
-  systolic: number,
-  diastolic: number,
-): BloodPressureCategory => {
-  if (systolic > 180 || diastolic > 120) return "crisis";
-  if (systolic >= 140 || diastolic >= 90) return "stage2";
-  if (systolic >= 130 || diastolic >= 80) return "stage1";
-  if (systolic >= 120) return "elevated";
-  if (systolic < 80 || diastolic < 50) return "lowSevere";
-  if (systolic < 90 || diastolic < 60) return "low";
-  return "normal";
-};
-
 export type TemperatureCategory =
   | "hyperthermia"
   | "highFever"
@@ -154,14 +184,116 @@ export type TemperatureCategory =
   | "belowNormal"
   | "hypothermia";
 
+export type Category = BloodPressureCategory | TemperatureCategory;
+
+/** Where each category starts, lowest first: the first value, as shown in °C, that has it. */
+type Limits<C extends Category> = readonly (readonly [category: C, from: number])[];
+
+/** Follows the ACC/AHA guideline, except the two low categories, which are the app's own. */
+const systolicLimits: Limits<BloodPressureCategory> = [
+  ["lowSevere", -Infinity],
+  ["low", 80],
+  ["normal", 90],
+  ["elevated", 120],
+  ["stage1", 130],
+  ["stage2", 140],
+  ["crisis", 181],
+];
+
+const diastolicLimits: Limits<BloodPressureCategory> = [
+  ["lowSevere", -Infinity],
+  ["low", 50],
+  ["normal", 60],
+  ["stage1", 80],
+  ["stage2", 90],
+  ["crisis", 121],
+];
+
+const temperatureLimits: Limits<TemperatureCategory> = [
+  ["hypothermia", -Infinity],
+  ["belowNormal", 35],
+  ["normal", 36.1],
+  ["lowGradeFever", 37.3],
+  ["fever", 38.1],
+  ["highFever", 39.1],
+  ["hyperthermia", 40.1],
+];
+
+const categoryAt = <C extends Category>(limits: Limits<C>, value: number): C =>
+  [...limits].reverse().find(([, from]) => value >= from)![0];
+
+/** Which category a blood pressure has if its two values have different ones. High wins over low. */
+const bloodPressurePriority: readonly BloodPressureCategory[] = [
+  "crisis",
+  "stage2",
+  "stage1",
+  "elevated",
+  "lowSevere",
+  "low",
+  "normal",
+];
+
+export const bloodPressureCategory = (
+  systolic: number,
+  diastolic: number,
+): BloodPressureCategory => {
+  const found = [categoryAt(systolicLimits, systolic), categoryAt(diastolicLimits, diastolic)];
+  return bloodPressurePriority.find((category) => found.includes(category))!;
+};
+
 /** Uses the °C value as shown, with one decimal, so the category never disagrees with the number. */
-export const temperatureCategory = (celsius: number): TemperatureCategory => {
-  const shown = round(celsius, rules.temperature.decimals);
-  if (shown > 40) return "hyperthermia";
-  if (shown >= 39.1) return "highFever";
-  if (shown >= 38.1) return "fever";
-  if (shown >= 37.3) return "lowGradeFever";
-  if (shown >= 36.1) return "normal";
-  if (shown >= 35) return "belowNormal";
-  return "hypothermia";
+export const temperatureCategory = (celsius: number): TemperatureCategory =>
+  categoryAt(temperatureLimits, round(celsius, rules.temperature.decimals));
+
+/** The category of a reading of any type. Weight has none. */
+export const categoryOf = (type: MeasurementType, reading: ReadingValues): Category | undefined => {
+  if (type === "weight") return undefined;
+  return type === "temperature"
+    ? temperatureCategory(valueOf(reading, "temperature"))
+    : bloodPressureCategory(
+        valueOf(reading, "systolic_pressure"),
+        valueOf(reading, "diastolic_pressure"),
+      );
+};
+
+/** The lowest °F entry that is shown as at least this many °C. */
+const firstFahrenheit = (celsius: number): number => {
+  const { decimals } = rules.temperature;
+  let first = celsiusToFahrenheit(celsius);
+  for (;;) {
+    const lower = round(first - 0.1, decimals);
+    if (round(fahrenheitToCelsius(lower), decimals) < celsius) return first;
+    first = lower;
+  }
+};
+
+export type ScaleField = Exclude<ValueField, "weight">;
+
+/** The ends of each scale in °C and mmHg. Values beyond them belong at the end. */
+const scales: Record<ScaleField, { min: number; max: number; limits: Limits<Category> }> = {
+  systolic_pressure: { min: 70, max: 200, limits: systolicLimits },
+  diastolic_pressure: { min: 40, max: 130, limits: diastolicLimits },
+  temperature: { min: 34, max: 42, limits: temperatureLimits },
+};
+
+export interface CategoryScale {
+  min: number;
+  max: number;
+  /** Lowest first. Each category goes up to where the next one starts. */
+  steps: { category: Category; from: number }[];
+}
+
+/** The categories one value goes through from low to high, with numbers as shown in the chosen unit. */
+export const categoryScale = (field: ScaleField, unit: TemperatureUnit = "C"): CategoryScale => {
+  const { min, max, limits } = scales[field];
+  const inFahrenheit = isFahrenheit(field, unit);
+  const start = inFahrenheit ? celsiusToFahrenheit(min) : min;
+  return {
+    min: start,
+    max: inFahrenheit ? celsiusToFahrenheit(max) : max,
+    steps: limits.map(([category, from], index) => ({
+      category,
+      from: index === 0 ? start : inFahrenheit ? firstFahrenheit(from) : from,
+    })),
+  };
 };

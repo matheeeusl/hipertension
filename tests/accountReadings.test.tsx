@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase, type TableName } from "./support/fakeSupabase";
+import { findReading, queryReading } from "./support/history";
 import { renderApp } from "./support/renderApp";
 
 let userId: string;
@@ -19,14 +20,14 @@ interface Example {
   save: string;
   /** What to type to add a reading, how the list shows it, and what is saved. */
   typed: [label: RegExp, text: string][];
-  cell: string;
+  shown: string;
   saved: Record<string, number>;
   /** The same for changing the first value. */
   retyped: string;
-  editedCell: string;
+  editedTo: string;
   edited: Record<string, number>;
   /** In Portuguese. */
-  pt: { save: string; labels: RegExp[]; cell: string };
+  pt: { save: string; labels: RegExp[]; shown: string };
   messages: { add: string; edit: string };
   ptMessages: { add: string; edit: string };
 }
@@ -41,12 +42,12 @@ const examples: Example[] = [
       [/^Systolic/, "118"],
       [/^Diastolic/, "76"],
     ],
-    cell: "118",
+    shown: "118/76 mmHg",
     saved: { systolic_pressure: 118, diastolic_pressure: 76 },
     retyped: "125",
-    editedCell: "125",
+    editedTo: "125/76 mmHg",
     edited: { systolic_pressure: 125, diastolic_pressure: 76 },
-    pt: { save: "Salvar Medição", labels: [/sistólica/i, /diastólica/i], cell: "118" },
+    pt: { save: "Salvar Medição", labels: [/sistólica/i, /diastólica/i], shown: "118/76 mmHg" },
     messages: { add: "Failed to save reading", edit: "Failed to update reading" },
     ptMessages: { add: "Falha ao salvar medição", edit: "Falha ao atualizar medição" },
   },
@@ -56,12 +57,12 @@ const examples: Example[] = [
     path: "/weight",
     save: "Save",
     typed: [[/^Weight \(kg\)/, "70.5"]],
-    cell: "70.50 kg",
+    shown: "70.50 kg",
     saved: { weight: 70.5 },
     retyped: "71.25",
-    editedCell: "71.25 kg",
+    editedTo: "71.25 kg",
     edited: { weight: 71.25 },
-    pt: { save: "Salvar", labels: [/^Peso \(kg\)/], cell: "70.50 kg" },
+    pt: { save: "Salvar", labels: [/^Peso \(kg\)/], shown: "70.50 kg" },
     messages: { add: "Failed to save weight", edit: "Failed to update reading" },
     ptMessages: { add: "Falha ao salvar peso", edit: "Falha ao atualizar medição" },
   },
@@ -71,12 +72,12 @@ const examples: Example[] = [
     path: "/temperature",
     save: "Save",
     typed: [[/^Temperature/, "98.6"]],
-    cell: "98.6 °F",
+    shown: "98.6 °F",
     saved: { temperature: 37 },
     retyped: "100.4",
-    editedCell: "100.4 °F",
+    editedTo: "100.4 °F",
     edited: { temperature: 38 },
-    pt: { save: "Salvar", labels: [/^Temperatura/], cell: "98.6 °F" },
+    pt: { save: "Salvar", labels: [/^Temperatura/], shown: "98.6 °F" },
     messages: { add: "Failed to save temperature", edit: "Failed to update reading" },
     ptMessages: { add: "Falha ao salvar temperatura", edit: "Falha ao atualizar medição" },
   },
@@ -89,16 +90,17 @@ describe.each(examples)("$name readings", (type) => {
   const addOne = (values: Record<string, unknown> = {}) =>
     fakeSupabase.addReadings(type.table, userId, [{ ...type.saved, ...values }]);
 
-  const openEdit = async (user: User, cell = type.cell, edit = "Edit") => {
-    await user.click(await screen.findByRole("cell", { name: cell }));
+  const openEdit = async (user: User, shown = type.shown, edit = "Edit") => {
+    await user.click(await findReading(shown));
     await user.click(await screen.findByRole("button", { name: edit }));
     return within(screen.getByRole("dialog"));
   };
 
   const askToDelete = async (user: User) => {
-    const row = (await screen.findByRole("cell", { name: type.cell })).closest("tr")!;
-    await user.click(within(row).getByRole("button"));
+    await user.click(await findReading(type.shown));
     await user.click(await screen.findByRole("button", { name: "Delete" }));
+    const question = within(await screen.findByRole("alertdialog"));
+    await user.click(question.getByRole("button", { name: "Delete" }));
   };
 
   it("adds a reading, dated now, to the list and the chart", async () => {
@@ -108,7 +110,7 @@ describe.each(examples)("$name readings", (type) => {
     for (const [label, text] of type.typed) await user.type(await screen.findByLabelText(label), text);
     await user.click(screen.getByRole("button", { name: type.save }));
 
-    expect(await screen.findByRole("cell", { name: type.cell })).toBeVisible();
+    expect(await findReading(type.shown)).toBeVisible();
     expect(await screen.findByText("Showing 1 measurement")).toBeVisible();
     const [saved, ...others] = fakeSupabase.readings(type.table);
     expect(others).toEqual([]);
@@ -118,7 +120,7 @@ describe.each(examples)("$name readings", (type) => {
   });
 
   it("edits a value and leaves the time and notes alone", async () => {
-    const recorded_at = "2026-03-04T05:06:07.000Z";
+    const recorded_at = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
     addOne({ recorded_at, notes: "at rest" });
     const user = open();
     const dialog = await openEdit(user);
@@ -130,7 +132,7 @@ describe.each(examples)("$name readings", (type) => {
 
     expect(await dialog.findByRole("button", { name: "Edit" })).toBeVisible();
     await user.keyboard("{Escape}");
-    expect(await screen.findByRole("cell", { name: type.editedCell })).toBeVisible();
+    expect(await findReading(type.editedTo)).toBeVisible();
     expect(fakeSupabase.readings(type.table)).toMatchObject([
       { ...type.edited, recorded_at, notes: "at rest" },
     ]);
@@ -156,24 +158,24 @@ describe.each(examples)("$name readings", (type) => {
     await askToDelete(user);
 
     await waitFor(() =>
-      expect(screen.queryByRole("cell", { name: type.cell })).not.toBeInTheDocument(),
+      expect(queryReading(type.shown)).not.toBeInTheDocument(),
     );
-    expect(await screen.findByText("No measurements found.")).toBeVisible();
+    expect(await screen.findByText(/^No .* readings yet$/)).toBeVisible();
     expect(fakeSupabase.readings(type.table)).toEqual([]);
   });
 
   it("shows a saved reading at once, even if the list can't be loaded again", async () => {
     const user = open();
-    await screen.findByText(/^No readings/);
+    await screen.findByText(/^No .* readings yet$/);
     const answer = fakeSupabase.hold(type.table, "select");
     fakeSupabase.fail(type.table, "select");
 
     for (const [label, text] of type.typed) await user.type(screen.getByLabelText(label), text);
     await user.click(screen.getByRole("button", { name: type.save }));
 
-    expect(await screen.findByRole("cell", { name: type.cell })).toBeVisible();
+    expect(await findReading(type.shown)).toBeVisible();
     await act(async () => answer());
-    expect(screen.getByRole("cell", { name: type.cell })).toBeVisible();
+    expect(queryReading(type.shown)).toBeVisible();
     expect(screen.queryByText("Error loading readings")).not.toBeInTheDocument();
   });
 
@@ -189,7 +191,7 @@ describe.each(examples)("$name readings", (type) => {
     expect(screen.getByLabelText(type.typed[0][0])).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("cell", { name: type.cell })).toBeVisible();
+    expect(await findReading(type.shown)).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -226,7 +228,8 @@ describe.each(examples)("$name readings", (type) => {
     await askToDelete(user);
 
     expect(await screen.findByText("Failed to delete reading")).toBeInTheDocument();
-    expect(await screen.findByRole("cell", { name: type.cell })).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(await findReading(type.shown)).toBeVisible();
   });
 
   it("reports failures only in Portuguese when that is the language", async () => {
@@ -242,7 +245,7 @@ describe.each(examples)("$name readings", (type) => {
     await user.click(screen.getByRole("button", { name: type.pt.save }));
     expect(await screen.findByText(type.ptMessages.add)).toBeInTheDocument();
 
-    const dialog = await openEdit(user, type.pt.cell, "Editar");
+    const dialog = await openEdit(user, type.pt.shown, "Editar");
     await user.click(dialog.getByRole("button", { name: type.pt.save }));
     expect(await screen.findByText(type.ptMessages.edit)).toBeInTheDocument();
     expect(screen.queryByText(/failed|could not/i)).not.toBeInTheDocument();
@@ -252,13 +255,13 @@ describe.each(examples)("$name readings", (type) => {
     addOne();
     const next = fakeSupabase.addAccount("next@example.com");
     open();
-    await screen.findByRole("cell", { name: type.cell });
+    await findReading(type.shown);
 
     act(() => fakeSupabase.switchTo(next));
 
     // At once, not only when the next person's readings have loaded.
-    expect(screen.queryByRole("cell", { name: type.cell })).not.toBeInTheDocument();
+    expect(queryReading(type.shown)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
-    expect(await screen.findByText("No measurements found.")).toBeVisible();
+    expect(await screen.findByText(/^No .* readings yet$/)).toBeVisible();
   });
 });

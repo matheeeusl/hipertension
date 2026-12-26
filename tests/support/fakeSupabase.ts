@@ -17,7 +17,14 @@ interface Tables {
 export type TableName = keyof Tables;
 type Operation = "select" | "insert" | "update" | "delete";
 type Row = { id: string; user_id: string } & Record<string, unknown>;
-type Result = { data: unknown; error: { message: string; code?: string } | null };
+type Result = {
+  data: unknown;
+  error: { message: string; code?: string } | null;
+  count?: number | null;
+};
+
+/** The most rows Supabase gives in one answer. It leaves out the rest without an error. */
+const MAX_ROWS = 1000;
 
 interface User {
   id: string;
@@ -31,7 +38,7 @@ let accounts: { user: User; password: string }[];
 let session: Session;
 let failures: Set<string>;
 /** What goes wrong with the next calls of each kind, in order. */
-let mishaps: { call: string; kind: "fails" | "loses its response" }[];
+let mishaps: { call: string; kind: "works" | "fails" | "loses its response" }[];
 /** Calls that wait before they are answered, by kind: "table:operation" or "sign in". */
 let held: Map<string, Promise<void>>;
 const listeners = new Set<AuthListener>();
@@ -125,15 +132,19 @@ class Query implements PromiseLike<Result> {
   private operation: Operation = "select";
   private values: Record<string, unknown>[] = [];
   private filters: [column: string, value: unknown][] = [];
-  private sort?: { column: string; ascending: boolean };
+  private sorts: { column: string; ascending: boolean }[] = [];
+  private from = 0;
+  private limit = MAX_ROWS;
+  private counts = false;
   private returnsRows = false;
   private expectsOne = false;
 
   constructor(private table: TableName) {}
 
-  select(columns = "*") {
+  select(columns = "*", { count }: { count?: "exact" } = {}) {
     if (columns !== "*") throw new Error(`fakeSupabase: select("${columns}") is not supported`);
     this.returnsRows = true;
+    this.counts = count === "exact";
     return this;
   }
 
@@ -160,7 +171,14 @@ class Query implements PromiseLike<Result> {
   }
 
   order(column: string, { ascending = true }: { ascending?: boolean } = {}) {
-    this.sort = { column, ascending };
+    this.sorts.push({ column, ascending });
+    return this;
+  }
+
+  /** Both ends are included. */
+  range(from: number, to: number) {
+    this.from = from;
+    this.limit = Math.min(to - from + 1, MAX_ROWS);
     return this;
   }
 
@@ -206,7 +224,10 @@ class Query implements PromiseLike<Result> {
       return { data: null, error: { message, code } };
     }
     if (!this.returnsRows) return { data: null, error: null };
-    if (!this.expectsOne) return { data: structuredClone(rows), error: null };
+    if (!this.expectsOne) {
+      const page = rows.slice(this.from, this.from + this.limit);
+      return { data: structuredClone(page), error: null, count: this.counts ? rows.length : null };
+    }
     if (rows.length !== 1) {
       return { data: null, error: { message: `Expected one row, found ${rows.length}` } };
     }
@@ -234,11 +255,13 @@ class Query implements PromiseLike<Result> {
     if (this.operation === "delete") {
       tables[this.table] = tables[this.table].filter((row) => !matches.includes(row));
     }
-    if (this.sort) {
-      const { column, ascending } = this.sort;
+    if (this.sorts.length > 0) {
       matches.sort((a, b) => {
-        const order = String(a[column]).localeCompare(String(b[column]));
-        return ascending ? order : -order;
+        for (const { column, ascending } of this.sorts) {
+          const order = String(a[column]).localeCompare(String(b[column]));
+          if (order !== 0) return ascending ? order : -order;
+        }
+        return 0;
       });
     }
     return matches;
@@ -323,8 +346,12 @@ export const fakeSupabase = {
     failures.add(`${table}:${operation}`);
   },
 
-  /** Make only the next call of this kind return an error. Repeat it for more calls. */
-  failNext(table: TableName, operation: Operation) {
+  /**
+   * Make only the next call of this kind return an error. Repeat it for more calls.
+   * `after` lets that many calls work first.
+   */
+  failNext(table: TableName, operation: Operation, { after = 0 } = {}) {
+    for (let i = 0; i < after; i++) mishaps.push({ call: `${table}:${operation}`, kind: "works" });
     mishaps.push({ call: `${table}:${operation}`, kind: "fails" });
   },
 

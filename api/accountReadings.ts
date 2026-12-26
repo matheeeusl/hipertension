@@ -36,6 +36,35 @@ const failure = (error: { message: string }) => ({
 /** Empty notes are saved as none, which is also how editing clears them. */
 const cleanNotes = (notes: string | null | undefined) => (notes?.trim() === "" ? null : notes);
 
+/** The most readings to ask for at once. Supabase gives at most 1000 unless the project says otherwise. */
+const PAGE_SIZE = 1000;
+
+/**
+ * Loads every reading, newest first. Supabase leaves out what doesn't fit in one
+ * answer without saying so, so this compares with the total and asks for the rest.
+ */
+const loadAll = async (owner: Owner): Promise<{ data: Reading[] } | ReturnType<typeof failure>> => {
+  const readings: Reading[] = [];
+  let total: number | null = null;
+  for (;;) {
+    const { data, error, count } = await supabase
+      .from(tables[owner.type])
+      .select("*", { count: "exact" })
+      .eq("user_id", owner.userId)
+      .order("recorded_at", { ascending: false })
+      // Readings with the same time need a fixed order, or one could fall between two parts.
+      .order("id")
+      .range(readings.length, readings.length + PAGE_SIZE - 1);
+    if (error) return failure(error);
+    // A reading added or deleted meanwhile, on another device, moves the others. Start again.
+    if (total !== null && count !== total) return loadAll(owner);
+
+    total = count;
+    readings.push(...data);
+    if (data.length === 0 || readings.length >= (total ?? 0)) return { data: readings };
+  }
+};
+
 const without = (readings: Reading[], id: string) =>
   readings.filter((reading) => reading.id !== id);
 
@@ -51,14 +80,7 @@ export const accountReadingsApi = createApi({
   tagTypes: ["bloodPressure", "weight", "temperature"],
   endpoints: (builder) => ({
     list: builder.query<Reading[], Owner>({
-      queryFn: async ({ type, userId }) => {
-        const { data, error } = await supabase
-          .from(tables[type])
-          .select("*")
-          .eq("user_id", userId)
-          .order("recorded_at", { ascending: false });
-        return error ? failure(error) : { data: data ?? [] };
-      },
+      queryFn: loadAll,
       providesTags: (_result, _error, { type }) => [type],
     }),
 
